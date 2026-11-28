@@ -1141,7 +1141,7 @@ button{transition:transform .18s var(--ease),background-color .15s,opacity .15s,
 "use strict";
 (() => {
 /* ================= constants ================= */
-const VERSION = "3.9";
+const VERSION = "3.10";
 const G = {RIDE_MIN:60, END_GAP:5, STAND_R:30, DWELL:15, NEAR_P:10, AWAY_M:8, AWAY_STEPS:10, LEFT_M:40, RIDEOFF:30, QUIET_R:150, WEEK:7*864e5};
 const KITS = {d:"One D-lock", dc:"D-lock + cable", dd:"Two D-locks", c:"Cable only"};
 const KIT_SHORT = {d:"1 D-lock", dc:"D + cable", dd:"2 D-locks", c:"Cable"};
@@ -1185,15 +1185,26 @@ function nearestStand(pt, maxR){
   return best && bd <= maxR ? {stand:best, d:bd} : null;
 }
 let osmBusy = false;
+const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
+let osmStatus = {state:"idle", t:0, msg:""};
 async function fetchStandsAround(pt, force){
   if (osmBusy || !navigator.onLine) return false;
   if (!force && OSM.q.some(q => dist(q, pt) < 250 && Date.now() - q.t < 14*864e5)) return false;
-  osmBusy = true;
+  osmBusy = true; osmStatus = {state:"loading", t:Date.now(), msg:""};
   try {
     const q = `[out:json][timeout:20];(node["amenity"="bicycle_parking"](around:600,${pt.lat},${pt.lon});way["amenity"="bicycle_parking"](around:600,${pt.lat},${pt.lon}););out center tags;`;
-    const r = await fetch("https://overpass-api.de/api/interpreter", {method:"POST", body:"data=" + encodeURIComponent(q), headers:{"Content-Type":"application/x-www-form-urlencoded"}});
-    if (!r.ok) throw new Error("Overpass " + r.status);
-    const j = await r.json();
+    // the public Overpass servers are busy at times: try three mirrors, 15 s each
+    let j = null, lastErr = "";
+    for (const url of OVERPASS){
+      const ac = new AbortController(), to = setTimeout(() => ac.abort(), 15000);
+      try {
+        const r = await fetch(url + "?data=" + encodeURIComponent(q), {signal:ac.signal});
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        j = await r.json(); break;
+      } catch(e){ lastErr = (e.name === "AbortError" ? "timed out" : e.message) + " at " + new URL(url).host; }
+      finally { clearTimeout(to); }
+    }
+    if (!j) throw new Error(lastErr);
     for (const e of j.elements || []){
       const lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon; if (lat == null) continue;
       const id = "osm-" + e.type[0] + e.id; if (OSM.stands.some(s => s.id === id)) continue;
@@ -1205,8 +1216,10 @@ async function fetchStandsAround(pt, force){
     if (OSM.stands.length > 3000) OSM.stands = OSM.stands.slice(-3000);
     if (OSM.q.length > 200) OSM.q = OSM.q.slice(-200);
     put(KEY_OSM, OSM); Sense.note(`stands updated from OpenStreetMap: ${OSM.stands.length} known`);
+    osmStatus = {state:"ok", t:Date.now(), msg:""};
+    if (typeof drawMapLayers === "function"){ lastStandDraw = 0; drawMapLayers(true); renderSheet(); if (view === "stands") renderModal(); }
     return true;
-  } catch(e){ Sense.note("could not reach OpenStreetMap: " + e.message); return false; }
+  } catch(e){ Sense.note("could not reach OpenStreetMap: " + e.message); osmStatus = {state:"error", t:Date.now(), msg:e.message}; if (typeof renderSheet === "function"){ renderSheet(); if (view === "stands") renderModal(); } return false; }
   finally { osmBusy = false; }
 }
 const roadCache = {};
@@ -1288,7 +1301,10 @@ const Sense = {
     this.last = f; this.fix = f;
     Engine.step(f, dt);
     Trial.add(f);
-    if (!this.osmChecked || dist(this.osmChecked, f) > 250){ this.osmChecked = {lat:f.lat, lon:f.lon}; fetchStandsAround(f); }
+    if ((!this.osmChecked || dist(this.osmChecked, f) > 250) && Date.now() > (this.osmRetry || 0) && f.acc < 200){
+      this.osmRetry = Date.now() + 30000; const at = {lat:f.lat, lon:f.lon};
+      fetchStandsAround(f).then(ok => { if (ok || OSM.q.some(q => dist(q, at) < 250)) this.osmChecked = at; });
+    }
     liveUpdate();
   }
 };
@@ -1777,6 +1793,7 @@ function passHTML(){
 }
 function nearbyHTML(){
   const f = Sense.fix || S.parked; if (!f || gpsPoor()) return "";
+  if (!allStands().some(s => s.id !== "sim-stand" && dist(f, s) < 1500)) return `<div class="banner" style="background:var(--s3);color:var(--t2)">${I(IC.pin, 18)}<div>${osmStatus.state === "loading" ? "Looking up cycle stands near you…" : osmStatus.state === "error" ? "Couldn’t load cycle stands from OpenStreetMap yet. Retrying every 30 s. You can add one yourself with +." : "No cycle stands mapped near you. Add the one you use with +, or long-press the map."}</div></div>`;
   const list = allStands().filter(s => s.id !== "sim-stand").map(s => ({s, d:dist(f, s)})).sort((a, b) => a.d - b.d).slice(0, 6);
   if (!list.length) return "";
   return `<div class="sec"><span class="lbl">Stands near you</span><button data-a="go" data-v="stands">All</button></div>
@@ -1918,6 +1935,7 @@ V.stands = () => `<div class="page">${pageHead("Stands", `Reminders only fire wi
   <div class="stats"><div class="stat"><span class="lbl">Known nearby</span><b class="num">${Sense.fix ? allStands().filter(s => dist(Sense.fix, s) < 600).length : allStands().length}</b></div><div class="stat"><span class="lbl">Added by you</span><b class="num">${S.stands.filter(s => s.src === "mine").length}</b></div></div>
   <button class="btn white" data-a="addStand">${I(IC.plus, 20)} Add a stand where I am</button>
   <button class="btn" data-a="refreshOsm">Refresh from OpenStreetMap</button>
+  <p class="foot" style="margin:12px 6px 0">${osmStatus.state === "loading" ? "Looking up stands on OpenStreetMap…" : osmStatus.state === "error" ? `Couldn’t reach OpenStreetMap (${esc(osmStatus.msg)}). Lock Check tries again in 30 s, or tap Refresh.` : osmStatus.state === "ok" ? `Updated from OpenStreetMap at ${hhmm(osmStatus.t)}.` : ""}</p>
   <p class="sec lbl">Nearest</p>${standsGroup(12)}
   ${S.stands.filter(s => s.src === "mine").length ? `<p class="sec lbl">Added by you</p><div class="group">${S.stands.filter(s => s.src === "mine").map(s => `<div class="item"><div class="tx"><b>${esc(s.name)}</b><small class="num">${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}</small></div><button class="btn red" style="width:auto;min-height:34px;margin:0;font-size:14px;padding:4px 12px" data-a="delStand" data-v="${s.id}">Remove</button></div>`).join("")}</div>` : ""}
   <p class="foot">Stand data © OpenStreetMap contributors.</p></div>`;
