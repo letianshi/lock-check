@@ -1185,6 +1185,18 @@ function nearestStand(pt, maxR){
   return best && bd <= maxR ? {stand:best, d:bd} : null;
 }
 let osmBusy = false;
+/* stands.json: every mapped cycle stand in the West Midlands, refreshed weekly by a GitHub Action, served with the app */
+async function loadBundledStands(){
+  try {
+    const r = await fetch("stands.json", {cache:"no-cache"}); if (!r.ok) return;
+    const j = await r.json(); if (!j.stands || OSM.bundled === j.updated) return;
+    const have = new Set(OSM.stands.map(s => s.id));
+    for (const [id, lat, lon, cap, cov, name, kind] of j.stands){ const k = "osm-" + id; if (have.has(k)) continue; OSM.stands.push({id:k, lat, lon, src:"osm", name: name || "Cycle stand", kind: (kind || "").replace(/_/g, " "), cap: cap || "", covered: !!cov}); }
+    OSM.bundled = j.updated; if (OSM.stands.length > 12000) OSM.stands = OSM.stands.slice(-12000); put(KEY_OSM, OSM);
+    Sense.note(`loaded ${j.stands.length} mapped stands (OpenStreetMap, ${j.updated})`);
+    if (typeof drawMapLayers === "function"){ lastStandDraw = 0; drawMapLayers(true); renderSheet(); }
+  } catch(e){}
+}
 const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
 let osmStatus = {state:"idle", t:0, msg:""};
 async function fetchStandsAround(pt, force){
@@ -1213,7 +1225,7 @@ async function fetchStandsAround(pt, force){
       OSM.stands.push({id, lat, lon, src:"osm", name: t.name || "Cycle stand", kind, cap: t.capacity || "", covered: t.covered === "yes"});
     }
     OSM.q.push({lat:pt.lat, lon:pt.lon, t:Date.now()});
-    if (OSM.stands.length > 3000) OSM.stands = OSM.stands.slice(-3000);
+    if (OSM.stands.length > 12000) OSM.stands = OSM.stands.slice(-12000);
     if (OSM.q.length > 200) OSM.q = OSM.q.slice(-200);
     put(KEY_OSM, OSM); Sense.note(`stands updated from OpenStreetMap: ${OSM.stands.length} known`);
     osmStatus = {state:"ok", t:Date.now(), msg:""};
@@ -2331,7 +2343,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:"){
   navigator.serviceWorker.addEventListener("message", e => e.data && handleAction(e.data.action));
 }
 const qa = new URLSearchParams(location.search).get("action");
-applyTheme(); render(); setSnap("half");
+applyTheme(); render(); setSnap("half"); loadBundledStands();
 (function clock(){ const e = document.getElementById("sbTime"); if (e) e.textContent = new Date().toLocaleTimeString("en-GB", {hour:"numeric", minute:"2-digit"}).replace(/^0/, ""); setTimeout(clock, 20000); })();
 if (qa && S.setup) handleAction(qa);
 if (S.setup && S.autostart) Sense.start();
