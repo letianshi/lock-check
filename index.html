@@ -694,7 +694,8 @@ Ink near-black on cool grey; status colours carry state; signal orange #F0420F i
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg)}
 
-body{color:var(--t1);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;font-feature-settings:"tnum" 1,"cv11" 1}
+html:lang(zh-CN) h1,html:lang(zh-CN) h2,html:lang(zh-CN) .big{letter-spacing:0}
+body{color:var(--t1);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;font-feature-settings:"tnum" 1,"cv11" 1}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-user-select:none;user-select:none}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
@@ -1236,8 +1237,246 @@ html[data-theme=dark] .note{--glass-tint:rgba(44,44,46,.94)!important;--glass-ti
 "use strict";
 (() => {
 /* ================= constants ================= */
-const VERSION = "4.1";
+const VERSION = "4.2";
 const G = {RIDE_MIN:60, RIDE_NEAR:15, MAX_ACC:50, COOLDOWN:10*60000, FAMILIAR:5, END_GAP:5, STAND_R:30, DWELL:20, NEAR_P:10, AWAY_M:8, AWAY_STEPS:10, LEFT_M:40, RIDEOFF:30, QUIET_R:150, WEEK:7*864e5};
+/* ================= language: English / 简体中文 =================
+   Templates stay in English. TRH() translates each HTML string once, before it reaches the DOM,
+   so morph() compares Chinese with Chinese and nothing re-renders twice. */
+const isZh = () => S.lang === "zh" || (S.lang !== "en" && /^zh/i.test(navigator.language || ""));
+const LOC = () => isZh() ? "zh-CN" : "en-GB";
+const ZH = {
+  // brand, navigation, titles
+  "Lock Check":"Lock Check", "Lock Check reminder":"Lock Check 提醒", "Settings":"设置", "Stands":"停车架", "Logbook":"记录", "Map":"地图",
+  "Lock guide":"上锁指南", "Field test":"实地测试", "Sensing details":"感知详情", "This ride":"本次骑行", "Ride details":"骑行详情",
+  "Thefts near here":"附近的失窃", "Thefts here":"此处失窃", "Add a stand":"添加停车架", "No stand":"没有停车架", "My locks":"我的锁",
+  "Your bike":"你的车", "Ready":"就绪", "Riding":"骑行中", "Lock up":"上锁", "Parked":"已停车", "Practice":"练习",
+  "Sensing":"感知", "Start":"开始", "Stop":"停止", "Stop sensing":"停止感知", "Start sensing":"开始感知", "Not sensing":"未在感知",
+  "Done":"完成", "Next":"下一步", "Allow":"允许", "Blocked":"已拒绝", "Off":"关", "Never":"从不", "Other":"其他", "All":"全部", "Name":"名称",
+  "Refresh":"刷新", "Undo":"撤销", "Close":"关闭", "Details ›":"详情 ›", "next":"下一步", "now":"现在", "Just now":"刚刚", "just now":"刚刚",
+  "s":"秒", "Automatic":"自动", "Light":"浅色", "Dark":"深色", "Appearance":"外观", "Language":"语言",
+  // phases and states
+  "Ride":"骑行", "Lock":"上锁", "Walk off":"离开", "Waiting for a ride":"等待骑行", "At a stand":"在停车架旁", "Walking away?":"正在离开？",
+  "Locking":"上锁中", "Locking up":"正在上锁", "Stopped at stand":"停在停车架旁", "Cycling":"骑行", "Walking":"步行", "Still":"静止",
+  "Handling":"推车/操作", "In a vehicle":"乘车", "Ride started":"开始骑行", "Ride starts":"骑行开始", "Ride ends at a stand":"在停车架旁结束骑行",
+  "Stopped at a stand":"停在停车架旁", "Stayed with the bike":"在车旁停留", "Walked away":"已离开", "Ride ended":"骑行结束",
+  "Reminder shown":"已显示提醒", "No reminder":"未提醒", "You checked your lock":"你确认了上锁", "You said: not parked":"你表示：没有停车",
+  "Nearest stand":"最近的停车架", "Practice ride":"练习骑行", "Finding GPS…":"正在定位…", "Waiting for GPS":"等待 GPS", "None nearby":"附近没有",
+  "Ready when you go":"随时可以离开", "Listening for a ride":"正在等待骑行", "Follow the arrow":"跟着箭头走", "You’re at your bike":"你就在车旁",
+  "Sensing is off":"感知已关闭", "Cycling for a minute counts as a ride":"骑行满 1 分钟才算一次骑行", "You rode on, so no reminder":"你继续骑走了，所以不提醒",
+  "You locked your phone at the stand":"你在停车架旁锁了手机屏幕", "One line on the lock screen":"锁屏上显示一行提醒",
+  "you asked for the lock guide":"你主动打开了上锁指南",
+  // home sheet
+  "Start before you ride.":"出发前先开启。", "Start ride":"开始骑行", "Recent":"最近",
+  "Tap Start, put the phone on your mount. Lock Check keeps the screen on.":"点“开始”，把手机放上车把支架。Lock Check 会保持屏幕常亮。",
+  "Put the phone on your mount. Lock Check keeps the screen on and stays silent until you walk away from the bike.":"把手机放上车把支架。Lock Check 会保持屏幕常亮，直到你离开车之前都不会打扰你。",
+  "Stands near you":"附近的停车架", "No stops yet":"还没有停车记录",
+  "Your first stop at a stand shows here, with the time and whether you checked your lock.":"第一次在停车架旁停车后会显示在这里，包括时间和你是否确认了上锁。",
+  "I’m parking now":"我现在停车", "Skip the sensing, open the lock guide":"跳过感知，直接打开上锁指南", "police.uk records":"police.uk 记录",
+  "Record trials for the report":"为报告记录测试", "I’ve locked it":"我已上锁", "Diagram":"示意图", "Walk there":"步行导航", "Show on map":"在地图上显示",
+  "Directions":"导航", "Check lock":"检查锁", "Ridden off":"已骑走", "Since":"停车时间", "Kit":"锁具", "Check":"检查", "Not yet":"尚未",
+  "Where your ride ended":"骑行结束的位置", "Add a photo of the lock":"给锁拍张照", "Stays on this phone, deleted when you ride off":"只存在这台手机上，骑走后自动删除",
+  "Photo of your lock":"锁的照片", "View photo of your lock":"查看锁的照片", "Photo of your locked bike":"已上锁的车的照片",
+  "bike thefts recorded nearby":"起附近的自行车失窃记录", "Checking police.uk for thefts nearby…":"正在查询 police.uk 附近的失窃记录…",
+  "Looking up cycle stands near you…":"正在查找附近的停车架…",
+  "Couldn’t load cycle stands from OpenStreetMap yet. Retrying every 30 s. You can add one yourself with +.":"暂时无法从 OpenStreetMap 加载停车架，每 30 秒重试一次。你也可以用 + 自己添加。",
+  "No cycle stands mapped near you. Add the one you use with +, or long-press the map.":"附近没有已收录的停车架。用 + 添加你常用的那个，或长按地图。",
+  "Offline. Stands and theft data from your last visit still work.":"离线。上次加载的停车架和失窃数据仍可使用。",
+  "Normal on a laptop; on a phone, step outside.":"在电脑上很正常；用手机的话请走到室外。",
+  "covered":"有顶棚", "yours":"你添加的", "OpenStreetMap":"OpenStreetMap", "Map tiles can’t load here":"这里无法加载地图",
+  "Centre on me":"定位到我", "Add a stand here":"在这里添加停车架", "Add a stand where I am":"在我所在位置添加停车架",
+  // reminder
+  "Before you leave your bike":"离开车之前", "Lock the frame to a fixed stand, then as much of the bike as your locks allow.":"先把车架锁在固定的停车架上，再用手上的锁尽量多锁住车的其他部分。",
+  "Show me how":"教我怎么锁", "I’m not parked":"我没有停车", "Not now":"现在不用", "Just this once":"仅这一次", "Ask again next time I stop here.":"下次在这里停车时再问我。",
+  "Mute reminders near here":"在这附近不再提醒", "Turn reminders off":"关闭提醒",
+  "This won’t count as a stop. If it keeps happening here, mute reminders near here.":"这次不算停车。如果在这里经常发生，可以在这附近关闭提醒。",
+  "Got it. Not parked.":"知道了，没有停车。", "Not a stop. Nothing is saved.":"不算停车，不会保存任何内容。",
+  "Noted. Your check, not ours.":"已记录。确认的是你，不是我们。", "Lock it here anyway":"仍然锁在这里", "Nothing solid to lock to?":"附近没有牢固的东西可锁？",
+  "The published advice is a proper cycle stand or another immovable object.":"官方建议是锁在正规的自行车停车架或其他无法移动的物体上。",
+  "Lock Check stays quiet here. When you come back, your bike is on the map and the card shows how far away it is. Riding off ends the stop.":"Lock Check 在这里不再打扰你。回来时，地图上会标出你的车，卡片会显示有多远。骑走即结束这次停车。",
+  "What happens next":"接下来会怎样", "Parked position":"停车位置", "Until you ride off":"直到你骑走",
+  "No known stand within 30 m, no reminder. Add it on Stands.":"30 m 内没有已知停车架，所以不会提醒。可以在“停车架”里添加。",
+  "Looks like walking away. “I’m not parked” clears it.":"看起来你正在离开。点“我没有停车”即可清除。",
+  "Or just walk away: you get one reminder about 8 m from the bike.":"也可以直接走开：离车约 8 m 时你会收到一次提醒。",
+  "Should remind":"应当提醒", "Should stay silent":"应当保持安静",
+  // lock kit
+  "One D-lock":"一把 U 型锁", "D-lock + cable":"U 型锁 + 钢缆锁", "Two D-locks":"两把 U 型锁", "Cable only":"只有钢缆锁",
+  "1 D-lock":"1 把 U 型锁", "D + cable":"U 型 + 钢缆", "2 D-locks":"2 把 U 型锁", "Cable":"钢缆锁",
+  "One lock can’t hold everything.":"一把锁锁不住所有部件。", "Frame and both wheels, to the stand.":"车架和两个车轮，都锁到停车架上。",
+  "Two locks, one on each wheel.":"两把锁，每个车轮一把。", "A cable alone is not enough.":"只用钢缆锁是不够的。",
+  "D-lock: frame + rear wheel + stand":"U 型锁：车架 + 后轮 + 停车架", "This is the most a single D-lock can hold.":"这是一把 U 型锁最多能锁住的部分。",
+  "Front wheel is not secured":"前轮没有锁住", "Easy to remove? Take it with you, or fit locking skewers. A second lock fixes this.":"前轮容易拆？带走它，或换上防盗快拆杆。多一把锁就能解决。",
+  "Around the post, as close to the stand as you can. Leave no slack.":"绕过立柱，尽量贴近停车架，不要留空隙。",
+  "Cable: front wheel back to the D-lock":"钢缆锁：穿过前轮，扣回 U 型锁", "Through the front wheel, both ends on the D-lock.":"穿过前轮，两端都扣在 U 型锁上。",
+  "Around the post, as close to the stand as you can.":"绕过立柱，尽量贴近停车架。", "Second D-lock: front wheel + stand":"第二把 U 型锁：前轮 + 停车架",
+  "Fill the shackle. Leave no room to lever it.":"把锁环塞满，不留撬动的空间。", "Cable: frame + rear wheel + stand":"钢缆锁：车架 + 后轮 + 停车架",
+  "front wheel free":"前轮未锁", "Do it anyway. It is better than leaving the bike loose.":"照样锁上，总比不锁强。", "Same cable through the front wheel":"同一根钢缆再穿过前轮",
+  "Police advice is two locks, at least one a D-lock.":"警方建议用两把锁，其中至少一把是 U 型锁。",
+  "Frame + both wheels":"车架 + 两个车轮", "Frame + one wheel":"车架 + 一个车轮", "Frame only":"只有车架",
+  "Follows Metropolitan Police bicycle theft advice.":"依据伦敦警察厅（Metropolitan Police）的防盗建议。",
+  "Bike at a stand locked with D-lock + cable":"停在停车架旁、用 U 型锁 + 钢缆锁锁好的自行车",
+  "What do you lock with?":"你用什么锁？", "How do you usually lock?":"你平时怎么锁车？", "How I usually lock":"我平时怎么锁",
+  "Chain, folding or frame lock? Pick the closest.":"链条锁、折叠锁或车架锁？选最接近的一种。", "Your kit":"你的锁具",
+  "I already lock well":"我已经锁得很好", "Lock guides stay available.":"上锁指南仍然可用。",
+  // stands
+  "Closest stands":"最近的停车架", "Nearest":"最近", "Known nearby":"附近已知", "Added by you":"你添加的", "Cycle stand":"自行车停车架",
+  "Where you stopped":"你停下的地方", "this spot":"这个位置", "this stand":"这个停车架", "Practice stand":"练习停车架", "Test stand":"测试停车架",
+  "Save stand":"保存停车架", "Refresh from OpenStreetMap":"从 OpenStreetMap 刷新", "Unmapped stands":"未收录的停车架",
+  "Reminders only fire within 30 m of a known stand. Long-press the map to add one anywhere.":"只有在已知停车架 30 m 范围内才会提醒。长按地图可在任意位置添加。",
+  "Stand data © OpenStreetMap contributors.":"停车架数据 © OpenStreetMap 贡献者。", "Library, east side":"图书馆东侧",
+  "Time and stand name":"时间和停车架名称",
+  // logbook
+  "Each time a ride ends at a stand, Lock Check notes the time, the place and whether you checked. Your check rate and a 12-week calendar build up here.":"每次骑行在停车架旁结束，Lock Check 都会记下时间、地点以及你是否确认了上锁。确认率和 12 周日历会在这里逐渐形成。",
+  "Your record starts with your first stop":"你的记录从第一次停车开始", "Each stop":"每次停车", "Every stop":"每次停车", "None yet.":"暂无。",
+  "Locked":"已上锁", "Not a stop":"不算停车", "Muted here":"此处已静音", "Rode off":"已骑走", "Marked locked by you":"你标记为已上锁", "Stop":"停止",
+  "Today":"今天", "No data yet":"暂无数据", "Decisions":"决策",
+  // area
+  "Bike thefts near here":"附近的自行车失窃", "Around your bike · 1 mile":"你的车周围 · 1 英里", "Area context. Not a risk score.":"区域背景信息，不是风险评分。",
+  "How many bike thefts police.uk recorded around you in the last 12 months.":"过去 12 个月 police.uk 在你周围记录的自行车失窃数量。",
+  "recorded bike thefts in 12 months":"起 12 个月内记录的自行车失窃", "Thefts per month":"每月失窃数", "Show the numbers":"显示数字",
+  "What this number cannot tell you":"这个数字说明不了什么", "Not your personal odds":"不是你个人的被盗概率",
+  "It counts reports in an area, nothing about your bike.":"它统计的是一个区域内的报案，与你的车无关。",
+  "Not every theft":"不是所有失窃", "Many are never reported.":"很多失窃从未报案。", "Not the risk for this stand":"不代表这个停车架的风险",
+  "police.uk moves every record to a nearby anonymous point.":"police.uk 会把每条记录挪到附近的匿名点位。",
+  "Call this spot safe or unsafe. It has no information about this railing, this street or tonight.":"不能据此判断这里安全或不安全：它不了解这根栏杆、这条街或今晚的情况。",
+  "Source: data.police.uk API, street-level crime, bicycle theft. Contains public sector information licensed under the Open Government Licence v3.0.":"来源：data.police.uk API，街道级犯罪数据，自行车失窃。包含依据 Open Government Licence v3.0 授权的公共部门信息。",
+  "Source: police.uk street-level archive, West Midlands Police, Oct 2025 – Sep 2026, built into the app (downloaded 2 Nov 2026). Counts records within about 1 mile. Contains public sector information licensed under the Open Government Licence v3.0.":"来源：police.uk 街道级档案，西米德兰兹警察局，2025 年 10 月 – 2026 年 9 月，已内置于应用（2026 年 11 月 2 日下载）。统计约 1 英里内的记录。包含依据 Open Government Licence v3.0 授权的公共部门信息。",
+  "Oct 25 – Sept 26":"2025.10 – 2026.9", "Within about 1 mile, Oct 2025 – Sep 2026 · not a risk score":"约 1 英里内，2025 年 10 月 – 2026 年 9 月 · 不是风险评分",
+  "last 12 months":"过去 12 个月", "Within about 1 mile":"约 1 英里内", "not a risk score":"不是风险评分",
+  // settings
+  "Reminders":"提醒", "Remind me here":"在这里提醒我", "Quiet places":"免提醒地点", "Weekly":"每周一次", "Once a week per place.":"每个地点每周一次。",
+  "None. Add one from a reminder: Not now → Mute here.":"暂无。可在提醒里添加：现在不用 → 此处静音。", "Notifications":"通知",
+  "Shows the reminder on the lock screen":"在锁屏上显示提醒", "Location and motion":"位置和运动", "Location while open":"打开时使用位置",
+  "Needed to sense rides":"用于感知骑行", "Motion sensor":"运动传感器", "Counts steps as you walk away. Optional.":"在你离开时计步，可选。",
+  "Keep screen on while sensing":"感知时保持屏幕常亮", "Browsers pause location when it’s off":"屏幕关闭时浏览器会暂停定位",
+  "Browsers pause location when the screen is off. Ride with Lock Check open on your mount; it keeps the screen on.":"屏幕关闭时浏览器会暂停定位。骑行时请把 Lock Check 开着放在车把支架上，它会保持屏幕常亮。",
+  "Browsers stop location. Keep the app open while riding.":"浏览器会停止定位。骑行时请保持应用打开。",
+  "Remind when I lock my phone at a stand":"在停车架旁锁屏时提醒我", "After 20 s with the bike, locking the screen counts as walking away":"在车旁停留 20 秒后，锁屏即视为离开",
+  "After 15 s at a stand this counts as walking away, so the reminder comes a little early. Turn it off in Settings.":"在停车架旁停留 15 秒后锁屏会被视为离开，所以提醒会来得稍早一些。可以在设置中关闭。",
+  "Start when the app opens":"打开应用时自动开始", "Screen off":"屏幕关闭", "Locking the phone beside the bike":"在车旁锁屏",
+  "Pushing the bike away":"推车离开", "Known limits":"已知局限", "What Lock Check will not do":"Lock Check 不会做的事",
+  "Export my records":"导出我的记录", "Delete everything":"删除全部数据", "Stored on this phone only":"只保存在这台手机上",
+  "Stays on this phone":"只保存在这台手机上", "Until deleted":"直到删除", "No account. Your route is never stored.":"无需账号。你的路线从不保存。",
+  "Your route":"你的路线", "Rule H":"规则 H", "Testing":"测试", "Free trial":"自由测试", "Sensing details":"感知详情", "Full sensing log":"完整感知日志",
+  "Try a practice ride":"试一次练习骑行", "Practice: park and walk away":"练习：停车后走开", "Practice: stop, then ride off":"练习：停下后骑走",
+  "Simulated, 25 s. Should remind.":"模拟，25 秒。应当提醒。", "Simulated, 25 s. Should stay silent.":"模拟，25 秒。应当保持安静。",
+  "Record T1–T4 trials, export CSV":"记录 T1–T4 测试，导出 CSV", "Starts after 60 s of cycling":"骑行 60 秒后开始",
+  "Tap Delete everything again to confirm.":"再点一次“删除全部数据”以确认。",
+  // onboarding
+  "Set up · 20 seconds":"设置 · 20 秒", "One reminder, when you walk away from your bike.":"只在你离开车时提醒一次。",
+  "When a ride ends at a cycle stand and you walk off, Lock Check shows how to lock with the locks you carry. It never sees your lock and never speaks while you ride.":"当骑行在自行车停车架旁结束、你准备离开时，Lock Check 会告诉你如何用随身的锁把车锁好。它看不到你的锁，骑行时也从不打扰你。",
+  "Tells a ride from a walk, finds the stand.":"区分骑行和步行，找到停车架。", "Allow what it needs.":"授予所需的权限。",
+  "One tap. You can undo any of these in Settings.":"点一下即可。任何一项都可以在设置中撤销。",
+  // field test
+  "Do each scenario for real. Positions are stored relative to the start, never as coordinates.":"每个场景都要真实操作。位置只按相对起点保存，从不保存坐标。",
+  "Start recording":"开始记录", "Saved trials":"已保存的测试", "A ride counts after 60 s of cycling":"骑行满 60 秒才算一次骑行",
+  "T1 · Park and walk away":"T1 · 停车后走开", "T2 · Walk past a stand":"T2 · 步行经过停车架", "T3 · Ride past a stand":"T3 · 骑车经过停车架",
+  "T4 · Stop at a stand, ride off":"T4 · 在停车架旁停下后骑走", "T5 · Bus or taxi, then walk past a stand":"T5 · 乘公交或出租车后步行经过停车架",
+  "T6 · Park, walk around campus, ride off":"T6 · 停车、在校园里走一圈、再骑走", "T7 · Park where no stand is mapped":"T7 · 停在未收录停车架的地方",
+  "(should prompt)":"（应提醒）", "(should stay silent)":"（应保持安静）", "(one reminder)":"（一次提醒）",
+  "What happened":"发生了什么", "How Lock Check decides":"Lock Check 如何判断", "What the app decided, and why":"应用做了什么判断，以及原因",
+  "Cycling ≥60 s → ride ends within 30 m of a stand → you stay ≥20 s → you walk 8 m or 10 steps away → a 5 s check that you didn’t ride off → one reminder.":"骑行 ≥60 秒 → 在停车架 30 m 内结束骑行 → 停留 ≥20 秒 → 走开 8 m 或 10 步 → 5 秒确认你没有骑走 → 提醒一次。",
+  "Cycling ≥60 s → ride ends within 30 m of a stand → you stay ≥20 s → you walk 8 m or 10 steps away → 5 s check you didn’t ride off → one reminder.":"骑行 ≥60 秒 → 在停车架 30 m 内结束骑行 → 停留 ≥20 秒 → 走开 8 m 或 10 步 → 5 秒确认你没有骑走 → 提醒一次。",
+  "If this ride ends within 30 m of a stand, Lock Check watches what you do next.":"如果这次骑行在停车架 30 m 内结束，Lock Check 会留意你接下来的动作。",
+  "Stopped. Stay with the bike 20 s, as you would to lock it. Riding on cancels.":"已停下。像上锁时那样在车旁停留 20 秒。继续骑走即取消。",
+  "One reminder when you walk 8 m or 10 steps from the bike.":"离车 8 m 或 10 步时提醒一次。", "No more reminders here until you ride off.":"骑走之前这里不会再提醒。",
+  "Lock Check starts listening after 60 s of cycling.":"骑行 60 秒后 Lock Check 开始留意。",
+  "20 s by the bike, about the time it takes to lock":"在车旁 20 秒，大约是上锁所需的时间", "Stay 20 s with the bike":"在车旁停留 20 秒",
+  "Walk 8 m away → one reminder":"走开 8 m → 提醒一次",
+  // OpenStreetMap bicycle_parking types
+  "stands":"立式车架", "shed":"车棚", "hoop":"U 形架", "hoops":"U 形架", "post hoop":"立柱环", "rack":"车架", "wall loops":"墙面夹轮架", "wall hoops":"墙面环",
+  "lockers":"存车柜", "anchors":"地锚", "loops":"夹轮架", "loop":"夹轮架", "building":"室内车库", "two-tier":"双层车架", "safe loops":"安全夹轮架",
+  "wave":"波浪架", "bollard":"短柱", "front wheel":"前轮夹", "post":"立柱", "butterfly clips":"蝶形夹", "gates":"栏杆", "floor":"地面", "staple":"U 形架",
+  "added by you":"你添加的", "Each time a ride ends at a stand.":"每次骑行在停车架旁结束时。", "I’m parking here now":"我现在就停在这里", "Loading…":"加载中…",
+  "How many bike thefts police.uk recorded around your bike in the last 12 months.":"过去 12 个月 police.uk 在你的车周围记录的自行车失窃数量。",
+  "English":"English", "Updated":"已更新", "m":"m", "Around you":"你的周围", "Make this my kit":"设为我的锁具",
+  // toasts
+  "Photo saved on this phone.":"照片已保存在这台手机上。", "Download was not saved.":"下载未保存。",
+  "Motion allowed. It starts with sensing.":"已允许运动传感器，将随感知一起开启。", "Motion isn’t available in this browser.":"这个浏览器不支持运动传感器。",
+  "On iPhone, add Lock Check to your Home Screen first, then allow notifications.":"在 iPhone 上，请先把 Lock Check 添加到主屏幕，再允许通知。",
+  "Notifications on.":"通知已开启。", "Notifications not allowed.":"通知未被允许。", "No location yet. Here’s the guide for your locks.":"还没有位置信息。这是适合你的锁的指南。",
+  "OK. Ask again next time you stop here.":"好的，下次在这里停车时再问你。", "No position yet.":"还没有位置。", "Reminders are back for this place.":"这个地点的提醒已恢复。",
+  "Once a week per place from now on.":"从现在起每个地点每周一次。", "Reminders off. Lock guides stay available.":"提醒已关闭，上锁指南仍然可用。",
+  "Still waiting for your position.":"仍在等待你的位置。", "Getting your position. Try again in a moment.":"正在获取你的位置，请稍后再试。",
+  "Looking up stands…":"正在查找停车架…", "Couldn’t reach OpenStreetMap.":"无法连接 OpenStreetMap。", "Nothing recorded.":"没有记录。",
+  "Everything deleted from this phone.":"已从这台手机上删除全部数据。", "Practice finished: no reminder, because you rode off.":"练习结束：你骑走了，所以没有提醒。",
+  "This browser has no location. Lock Check can’t sense rides here.":"这个浏览器无法定位，Lock Check 在这里无法感知骑行。",
+  "Location is blocked. Allow it in your browser’s site settings, then start again.":"定位已被禁止。请在浏览器的网站设置中允许，然后重新开始。",
+};
+const ZH_DIR = {"north":"北", "north-east":"东北", "east":"东", "south-east":"东南", "south":"南", "south-west":"西南", "west":"西", "north-west":"西北"};
+const ZH_MON = {Jan:1, Feb:2, Mar:3, Apr:4, May:5, Jun:6, Jul:7, Aug:8, Sep:9, Sept:9, Oct:10, Nov:11, Dec:12};
+const zhDur = s => s.replace(/(\d+) h/g, "$1 小时").replace(/(\d+) min/g, "$1 分钟").replace(/(\d+) s\b/g, "$1 秒");
+const ZH_RX = [
+  [/^[\d.,]+ k?m$/, m => m],
+  [/^([\d,]+) mapped$/, (m, n) => `已收录 ${n} 个`],
+  [/^(\d+) spaces$/, (m, n) => `${n} 个车位`],
+  [/^([\d.,]+ k?m) away$/, (m, d) => `相距 ${d}`],
+  [/^(.+) ago$/, (m, d) => `${zhDur(d)}前`],
+  [/^(\d+ (?:h|min|s)(?: \d+ min)?)$/, (m, d) => zhDur(d)],
+  [/^(\d+) m from the bike$/, (m, d) => `离车 ${d} m`],
+  [/^(\d+) m from (.+)$/, (m, d, n) => `距${TR(n)} ${d} m`],
+  [/^Stopped (\d+) s$/, (m, d) => `已停 ${d} 秒`],
+  [/^Cycling (\d+) s of (\d+) s$/, (m, a, b) => `已骑行 ${a} 秒，满 ${b} 秒算一次骑行`],
+  [/^Cycling for (\d+) s\. The ride counts from (\d+) s\.$/, (m, a, b) => `已骑行 ${a} 秒，满 ${b} 秒算一次骑行。`],
+  [/^counts from (\d+) s$/, (m, a) => `满 ${a} 秒算一次骑行`],
+  [/^Parked (.+)$/, (m, d) => `${TR(d)}停好`],
+  [/^Head ([a-z-]+)$/, (m, d) => `朝${ZH_DIR[d] || d}走`],
+  [/^map-style arrow, north is up$/, () => "箭头按地图方向，上方为北"],
+  [/^([A-Z][a-z-]+) of you$/, (m, d) => `在你${ZH_DIR[d.toLowerCase()] || d}方`],
+  [/^about (\d+) min on foot$/, (m, n) => `步行约 ${n} 分钟`],
+  [/^Within (\d+) m$/, (m, n) => `${n} m 以内`],
+  [/^Within (\d+) m of (.+)\.$/, (m, n, s) => `距${TR(s)} ${n} m 以内。`],
+  [/^Done (\d\d:\d\d)$/, (m, t) => `已确认 ${t}`],
+  [/^GPS ±(\d+) m\.?$/, (m, n) => `GPS ±${n} m`],
+  [/^(\d+\.\d) m\/s$/, (m, v) => `${v} m/s`],
+  [/^Silent while you ride\. One reminder when you walk away from the bike(?: · GPS ±(\d+) m)?\.$/, (m, n) => `骑行时保持安静，离开车时提醒一次${n ? ` · GPS ±${n} m` : ""}。`],
+  [/^Lock Check can’t see your lock\. This records that you said it’s done, at this spot, (\d\d:\d\d)\.$/, (m, t) => `Lock Check 看不到你的锁。这里记录的是你在 ${t} 于此处表示已经锁好。`],
+  [/^At your position, accurate to ±(\d+) m\. Stand next to the stand\. Tip: you can also long-press the map anywhere\.$/, (m, n) => `使用你当前的位置，精度 ±${n} m。请站在停车架旁边。提示：也可以在地图任意位置长按。`],
+  [/^Couldn’t reach OpenStreetMap \((.+)\)\. Lock Check tries again in 30 s, or tap Refresh\.$/, (m, e) => `无法连接 OpenStreetMap（${e}）。Lock Check 会在 30 秒后重试，也可以点“刷新”。`],
+  [/^Updated from OpenStreetMap at (\d\d:\d\d)\.$/, (m, t) => `${t} 已从 OpenStreetMap 更新。`],
+  [/^Your kit: (.+)\. Switch to see the others\.$/, (m, k) => `你的锁具：${TR(k)}。切换可查看其他组合。`],
+  [/^Your kit: (.+)\.$/, (m, k) => `你的锁具：${TR(k)}。`],
+  [/^Location is rough: ±(\d+) m\.$/, (m, n) => `定位不准：±${n} m。`],
+  [/^Lock Check needs about ±(\d+) m to tell which stand you’re at\.(.*)$/, (m, n, r) => `Lock Check 需要约 ±${n} m 的精度才能判断你在哪个停车架。${r ? TR(r.trim()) : ""}`],
+  [/^([A-Z][a-z]{2,3})–([A-Z][a-z]{2,3}) (\d+)$/, (m, a, b, n) => `${ZH_MON[a]}–${ZH_MON[b]} 月 ${n}`],
+  [/^Stand on (.+)$/, (m, r) => `${r} 的停车架`],
+  [/^(.+) \(no mapped stand\)$/, (m, r) => `${r}（未收录的停车架）`],
+  [/^Saved “(.+)” as a stand\.$/, (m, n) => `已把“${TR(n)}”保存为停车架。`],
+  [/^Saved “(.+)”\.$/, (m, n) => `已保存“${TR(n)}”。`],
+  [/^Quiet near (.+)\.$/, (m, n) => `${TR(n)} 附近不再提醒。`],
+  [/^GPS is only ±(\d+) m here\. Saved anyway\.$/, (m, n) => `这里 GPS 精度只有 ±${n} m，仍已保存。`],
+  [/^(\d+) stands known\.$/, (m, n) => `已知 ${n} 个停车架。`],
+  [/^Saved (.+): (reminded|silent)\.$/, (m, l, o) => `已保存 ${TR(l)}：${o === "reminded" ? "已提醒" : "未提醒"}。`],
+  [/^Couldn’t save the photo: (.+)$/, (m, e) => `无法保存照片：${e}`],
+  [/^(T\d) · (.+) \((should prompt|should stay silent|one reminder)\)$/, (m, id, l, o) => `${TR(id + " · " + l)}（${{"should prompt":"应提醒", "should stay silent":"应保持安静", "one reminder":"一次提醒"}[o]}）`],
+  [/^(.+) is a quiet place$/, (m, n) => `${TR(n)} 是免提醒地点`],
+  [/^Bike at a stand locked with (.+)$/, (m, k) => `停在停车架旁、用${TR(k)}锁好的自行车`],
+  [/^parked (\d\d:\d\d)$/, (m, t) => `${t} 停车`],
+  [/^Lock Check ([\d.]+)\. Letian Shi and team, University of Birmingham HCI Design Challenge 2026\. Map tiles © Esri; map data © OpenStreetMap contributors\. Theft data: data\.police\.uk\.$/, (m, v) => `Lock Check ${v}。Letian Shi 与团队，伯明翰大学 HCI Design Challenge 2026。地图图块 © Esri；地图数据 © OpenStreetMap 贡献者。失窃数据：data.police.uk。`],
+  [/^At the point you pressed on the map: (.+)\.$/, (m, c) => `你在地图上长按的位置：${c}。`],
+  [/^Today (\d\d:\d\d)$/, (m, t) => `今天 ${t}`],
+];
+function TR(s){
+  if (s == null || !isZh()) return s;
+  const str = String(s), k = str.trim(); if (!k || !/[A-Za-z]/.test(k)) return str;
+  let out = ZH[k];
+  if (out == null) for (const [rx, fn] of ZH_RX){ const m = k.match(rx); if (m){ out = fn(...m); break; } }
+  if (out == null && k.includes(" · ")){ const parts = k.split(" · "), tp = parts.map(p => TR(p)); if (tp.some((p, i) => p !== parts[i])) out = tp.join(" · "); }
+  if (out == null) out = (TR.miss || (TR.miss = new Set())).add(k) && k;
+  return str.replace(k, out);
+}
+const decodeEnt = s => s.replace(/&(amp|lt|gt|quot|#39);/g, (m, e) => ({amp:"&", lt:"<", gt:">", quot:'"', "#39":"'"})[e]);
+const encodeEnt = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function TRH(html){
+  if (!isZh() || !html) return html;
+  return String(html).split(/(<[^>]*>)/).map(seg => {
+    if (!seg) return seg;
+    if (seg[0] === "<") return seg.replace(/\b(aria-label|placeholder|title|alt)="([^"]*)"/g, (m, a, v) => { const d = decodeEnt(v), t = TR(d); return t === d ? m : `${a}="${t.replace(/"/g, "&quot;")}"`; });
+    if (!/[A-Za-z]/.test(seg)) return seg;
+    const d = decodeEnt(seg), t = TR(d); return t === d ? seg : encodeEnt(t);
+  }).join("");
+}
+
+window.__lcMiss = () => [...(TR.miss || [])]; window.__lcTR = s => TR(s);
 const KITS = {d:"One D-lock", dc:"D-lock + cable", dd:"Two D-locks", c:"Cable only"};
 const KIT_SHORT = {d:"1 D-lock", dc:"D + cable", dd:"2 D-locks", c:"Cable"};
 const KIT_TITLE = {d:"One lock can’t hold everything.", dc:"Frame and both wheels, to the stand.", dd:"Two locks, one on each wheel.", c:"A cable alone is not enough."};
@@ -1267,7 +1506,7 @@ const rad = d => d * Math.PI / 180;
 function dist(a, b){ const dLat = rad(b.lat-a.lat), dLon = rad(b.lon-a.lon); const x = Math.sin(dLat/2)**2 + Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2; return 2*6371000*Math.asin(Math.sqrt(x)); }
 function offset(base, dx, dy){ return {lat: base.lat + dy/110540, lon: base.lon + dx/(111320*Math.cos(rad(base.lat)))}; }
 const hhmm = t => new Date(t).toLocaleTimeString("en-GB", {hour:"2-digit", minute:"2-digit"});
-const dayTime = t => { const d = new Date(t), today = new Date(); return (d.toDateString() === today.toDateString() ? "Today" : d.toLocaleDateString("en-GB", {day:"numeric", month:"short"})) + " " + hhmm(t); };
+const dayTime = t => { const d = new Date(t), today = new Date(); return (d.toDateString() === today.toDateString() ? "Today" : d.toLocaleDateString(LOC(), {day:"numeric", month:"short"})) + " " + hhmm(t); };
 const fmtM = m => m < 1000 ? Math.round(m) + " m" : (m/1000).toFixed(1) + " km";
 const uid = () => Math.random().toString(36).slice(2, 10);
 function addLog(type, place, extra){ S.log.push(Object.assign({t:Date.now(), type, place: place || ""}, extra || {})); if (S.log.length > 500) S.log = S.log.slice(-500); save(); }
@@ -1522,10 +1761,10 @@ async function onParked(stand, pt, opts = {}){
 async function notify(){
   try {
     if (!("Notification" in window) || Notification.permission !== "granted") return;
-    const body = `Lock the frame to a fixed stand, then as much of the bike as your locks allow. Your kit: ${KITS[S.kit]}.`;
+    const body = TR("Lock the frame to a fixed stand, then as much of the bike as your locks allow.") + (isZh() ? "" : " ") + TR(`Your kit: ${KITS[S.kit]}.`);
     const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
-    if (reg) reg.showNotification("Before you leave your bike", {body, tag:"lockcheck", renotify:true, requireInteraction:true, icon:"icon-192.png", badge:"icon-192.png", vibrate:[150,80,150], actions:[{action:"how", title:"Show me how"}, {action:"notparked", title:"I’m not parked"}]});
-    else new Notification("Before you leave your bike", {body, tag:"lockcheck"});
+    if (reg) reg.showNotification(TR("Before you leave your bike"), {body, tag:"lockcheck", renotify:true, requireInteraction:true, icon:"icon-192.png", badge:"icon-192.png", vibrate:[150,80,150], actions:[{action:"how", title:TR("Show me how")}, {action:"notparked", title:TR("I’m not parked")}]});
+    else new Notification(TR("Before you leave your bike"), {body, tag:"lockcheck"});
   } catch(e){}
 }
 
@@ -1695,7 +1934,7 @@ let toastT;
 function toast(msg, undo){
   clearTimeout(toastT);
   let o = document.getElementById("toastHost"); if (!o){ o = document.createElement("div"); o.id = "toastHost"; $("#app").appendChild(o); }
-  o.innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${undo ? `<button data-a="undo">Undo</button>` : ""}</div>`;
+  o.innerHTML = `<div class="toast" role="status"><span>${esc(TR(msg))}</span>${undo ? `<button data-a="undo">${TR("Undo")}</button>` : ""}</div>`;
   toastT = setTimeout(() => { const t = o.firstElementChild; if (!t) return; t.classList.add("out"); setTimeout(() => { if (t.parentNode) t.remove(); }, 320); }, 4200);
 }
 const pageHead = (title, sub) => `<h1>${title}</h1>${sub ? `<p class="t2" style="margin-top:-6px;margin-bottom:14px">${sub}</p>` : ""}`;
@@ -1714,6 +1953,7 @@ const PROVIDERS_LIGHT = [
 let PROVIDERS = PROVIDERS_LIGHT;
 let pendingPt = null, pendingMk = null, loggedInfo = {place:"this spot", t:Date.now()};
 let map = null, base = null, labels = null, prov = -1, meMk = null, accMk = null, bikeMk = null, ringMk = null, standLayer = null, followMe = true, lastStandDraw = 0;
+function applyLang(){ const zh = isZh(); document.documentElement.lang = zh ? "zh-CN" : "en-GB"; document.title = "Lock Check"; }
 function applyTheme(){
   const t = S.theme || "system"; if (t === "system") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
   const dark = DARK(); document.querySelector('meta[name="theme-color"]').content = dark ? "#000000" : "#F2F3F5";
@@ -1724,7 +1964,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { ap
 function useProvider(i){
   if (!map) return;
   if (base){ map.removeLayer(base); base = null; } if (labels){ map.removeLayer(labels); labels = null; }
-  if (i >= PROVIDERS.length){ $("#mapWrap").insertAdjacentHTML("beforeend", `<div class="nomap" style="z-index:401;pointer-events:none"><span>Map tiles can’t load here</span></div>`); return; }
+  if (i >= PROVIDERS.length){ $("#mapWrap").insertAdjacentHTML("beforeend", TRH(`<div class="nomap" style="z-index:401;pointer-events:none"><span>Map tiles can’t load here</span></div>`)); return; }
   prov = i; const P = PROVIDERS[i]; let ok = 0, bad = 0;
   base = L.tileLayer(P.url, {maxZoom:19, maxNativeZoom:P.maxNative, attribution:P.attr, className: P.dim ? "dimtiles" : ""});
   base.on("tileload", () => ok++); base.on("tileerror", () => { bad++; if (bad >= 4 && ok === 0) useProvider(i + 1); });
@@ -1767,7 +2007,7 @@ function drawMapLayers(force){
   }
   if (S.parked){
     const ll = [S.parked.lat, S.parked.lon];
-    if (!bikeMk) bikeMk = L.marker(ll, {icon:L.divIcon({className:"", html:`<div class="bike-pin">${bikeGlyph}</div>`, iconSize:[38, 38], iconAnchor:[19, 19]}), title:"Your bike", zIndexOffset:400}).on("click", () => go("parked")).addTo(map);
+    if (!bikeMk) bikeMk = L.marker(ll, {icon:L.divIcon({className:"", html:`<div class="bike-pin">${bikeGlyph}</div>`, iconSize:[38, 38], iconAnchor:[19, 19]}), title:TR("Your bike"), zIndexOffset:400}).on("click", () => go("parked")).addTo(map);
     else bikeMk.setLatLng(ll);
   } else if (bikeMk){ map.removeLayer(bikeMk); bikeMk = null; }
   if (force || Date.now() - lastStandDraw > 8000){
@@ -1777,7 +2017,7 @@ function drawMapLayers(force){
       if (s.id === "sim-stand" && !Sense.sim) continue;
       if (dist(c, s) > 1500) continue;
       L.circleMarker([s.lat, s.lon], {radius:6, color:"#fff", weight:2.5, fillColor: s.src === "mine" ? "#F0420F" : "#0C0D0F", fillOpacity:1})
-        .bindTooltip(esc(standLabel(s)), {direction:"top", offset:[0, -6]}).addTo(standLayer);
+        .bindTooltip(esc(TR(standLabel(s))), {direction:"top", offset:[0, -6]}).addTo(standLayer);
     }
   }
   const n = f && nearestStand(f, 300);
@@ -1785,12 +2025,12 @@ function drawMapLayers(force){
   else if (ringMk){ map.removeLayer(ringMk); ringMk = null; }
 }
 function renderMapTop(){
-  $("#mapTop").innerHTML = `
+  $("#mapTop").innerHTML = TRH(`
     <button class="round" data-a="go" data-v="logbook" aria-label="Logbook">${I(IC.book, 20)}</button>
     <div class="stack">
       <button class="round" data-a="addStand" aria-label="Add a stand here">${I(IC.plus, 20)}</button>
       <button class="round" data-a="recenter" aria-label="Centre on me" style="${followMe ? "color:var(--blue)" : ""}">${I(IC.target, 20)}</button>
-    </div>`;
+    </div>`);
 }
 
 /* ================= the sheet: drag between peek, half and full ================= */
@@ -1859,7 +2099,7 @@ function finderHTML(p){
   if (s.near) return `<div class="finder" id="finder"><span class="ico" style="background:var(--green-bg);color:var(--green)">${I(IC.done, 17)}</span><div><b>You’re at your bike</b><small>Within ${Math.max(15, Math.round(Sense.fix.acc))} m</small></div></div>`;
   return `<div class="finder" id="finder"><span class="arrow" style="transform:rotate(${s.rel ?? s.b}deg)">${I('<path d="M12 3l6 16-6-4-6 4z" fill="currentColor"/>', 22)}</span><div><b class="num">${fmtM(s.d)} away</b><small>${s.rel == null ? `Head ${s.word} · map-style arrow, north is up` : "Follow the arrow"}</small></div><button class="chip2" data-a="showBike">Map</button></div>`;
 }
-function updateFinder(){ const el = document.getElementById("finder"); if (el && S.parked){ const n = document.createElement("div"); n.innerHTML = finderHTML(S.parked); if (n.firstElementChild) patchNode(el, n.firstElementChild); } }
+function updateFinder(){ const el = document.getElementById("finder"); if (el && S.parked){ const n = document.createElement("div"); n.innerHTML = TRH(finderHTML(S.parked)); if (n.firstElementChild) patchNode(el, n.firstElementChild); } }
 /* ---- photo of the lock, kept only while parked ---- */
 const KEY_PHOTO = "lockcheck.photo";
 function getPhoto(p){ try { const v = JSON.parse(localStorage.getItem(KEY_PHOTO)); return v && p && v.t === p.t ? v : null; } catch(e){ return null; } }
@@ -1979,7 +2219,7 @@ function sheetHTML(){
       ${ph === "parked" || ph === "away" ? "" : `<button class="item" data-a="manual"><span class="ico plain">${I(IC.park, 18)}</span><div class="tx"><b>I’m parking now</b><small>Skip the sensing, open the lock guide</small></div><span class="chev">›</span></button>`}
       <button class="item" data-a="guide"><span class="ico plain">${I(IC.lock, 18)}</span><div class="tx"><b>Lock guide</b><small>${esc(KITS[S.kit])}</small></div><span class="chev">›</span></button>
       <button class="item" data-a="go" data-v="area"><span class="ico plain">${I(IC.chart, 18)}</span><div class="tx"><b>Thefts near here</b><small>police.uk records</small></div><span class="chev">›</span></button>
-      <button class="item" data-a="go" data-v="stands"><span class="ico plain">${I(IC.pin, 18)}</span><div class="tx"><b>Stands</b><small>${allStands().length.toLocaleString("en-GB")} mapped</small></div><span class="chev">›</span></button>
+      <button class="item" data-a="go" data-v="stands"><span class="ico plain">${I(IC.pin, 18)}</span><div class="tx"><b>Stands</b><small>${allStands().length.toLocaleString(LOC())} mapped</small></div><span class="chev">›</span></button>
       <button class="item" data-a="go" data-v="trial"><span class="ico plain">${I(IC.ride, 18)}</span><div class="tx"><b>Field test</b><small>Record trials for the report</small></div><span class="chev">›</span></button>
     </div>`}`;
 }
@@ -2151,7 +2391,7 @@ V.logbook = () => {
       <div class="stat"><span class="lbl">Most used</span><b style="font-size:20px;letter-spacing:-.02em;line-height:1.2">${top ? esc(top[0]) : "–"}</b><span class="t2" style="font-size:13px">${top ? `${top[1]} visit${top[1] === 1 ? "" : "s"}` : "No stops yet"}</span></div>
       <div class="stat"><span class="lbl">False alarms</span><b class="num">${notStop}</b><span class="t2" style="font-size:13px">“I’m not parked”</span></div>
     </div>
-    ${Object.entries(days).slice(0, 30).map(([d, ls]) => `<div class="sec"><span class="lbl">${esc(new Date(d).toLocaleDateString("en-GB", {weekday:"long", day:"numeric", month:"long"}))}</span></div><div class="group">${ls.map(l => logItem(l, true)).join("")}</div>`).join("") || `<p class="t2" style="margin:18px 6px">Your stops will collect here.</p>`}
+    ${Object.entries(days).slice(0, 30).map(([d, ls]) => `<div class="sec"><span class="lbl">${esc(new Date(d).toLocaleDateString(LOC(), {weekday:"long", day:"numeric", month:"long"}))}</span></div><div class="group">${ls.map(l => logItem(l, true)).join("")}</div>`).join("") || `<p class="t2" style="margin:18px 6px">Your stops will collect here.</p>`}
     ${L.length ? `<button class="btn card-btn" data-a="exportLog">Export CSV</button>` : ""}</div>`;
 };
 
@@ -2164,12 +2404,12 @@ V.area = () => {
     const m = s.data.months, total = m.reduce((a, x) => a + x.n, 0), max = Math.max(1, ...m.map(x => x.n));
     const isSummer = x => +x.d.slice(5) >= 4 && +x.d.slice(5) <= 9;
     const summer = m.filter(isSummer).reduce((a, x) => a + x.n, 0);
-    const mname = d => new Date(d + "-01").toLocaleDateString("en-GB", {month:"short"});
-    body = `<div class="card"><div class="cardhead"><span class="lbl">${esc(s.where)} · 1 mile</span><span class="lbl">${esc(mname(m[0].d))} ${m[0].d.slice(2, 4)} – ${esc(mname(m.at(-1).d))} ${m.at(-1).d.slice(2, 4)}</span></div>
+    const mname = d => new Date(d + "-01").toLocaleDateString(LOC(), {month:"short"});
+    body = `<div class="card"><div class="cardhead"><span class="lbl">${esc(s.where)} · 1 mile</span><span class="lbl">${isZh() ? `${m[0].d.replace("-", ".")} – ${m.at(-1).d.replace("-", ".")}` : `${esc(mname(m[0].d))} ${m[0].d.slice(2, 4)} – ${esc(mname(m.at(-1).d))} ${m.at(-1).d.slice(2, 4)}`}</span></div>
       <div class="hero num" style="margin-top:10px" data-count="${total}">${total}</div><p class="t2" style="margin-top:2px">recorded bike thefts in 12 months</p>
       ${total ? `<div class="split"><i style="width:${summer/total*100}%;background:var(--amber)"></i><i style="width:${(total-summer)/total*100}%;background:#5a5d64"></i></div>
       <div class="legend"><span><i style="background:var(--amber)"></i>Apr–Sep ${summer}</span><span><i style="background:#5a5d64"></i>Oct–Mar ${total - summer}</span></div>` : ""}
-      <div class="bars" role="img" aria-label="Thefts per month">${m.map(x => `<div><em>${x.n || ""}</em><i class="${isSummer(x) ? "hot" : ""}" style="height:${x.n/max*66}px"></i><span>${mname(x.d).slice(0, 1)}</span></div>`).join("")}</div>
+      <div class="bars" role="img" aria-label="Thefts per month">${m.map(x => `<div><em>${x.n || ""}</em><i class="${isSummer(x) ? "hot" : ""}" style="height:${x.n/max*66}px"></i><span>${isZh() ? +x.d.slice(5, 7) : mname(x.d).slice(0, 1)}</span></div>`).join("")}</div>
       ${total === 0 ? `<p class="t2" style="font-size:14px;margin-top:10px">No records. police.uk covers England, Wales and Northern Ireland only.</p>` : ""}</div>`;
   } else body = `<div class="card"><p class="t2">How many bike thefts police.uk recorded around ${S.parked ? "your bike" : "you"} in the last 12 months.</p></div>`;
   return `<div class="page">${pageHead("Thefts near here", "Area context. Not a risk score.")}${body}
@@ -2191,6 +2431,8 @@ V.settings = () => {
   <p class="foot" style="margin-top:-4px">${S.freq === "weekly" ? "At most once a week for each stand." : S.freq === "off" ? "No reminders. Lock guides stay available." : "Each time a ride ends at a stand."}</p>
   <p class="sec lbl">Appearance</p>
   <div class="seg" role="tablist" style="margin-top:0">${[["system", "Automatic"], ["light", "Light"], ["dark", "Dark"]].map(([v, t]) => `<button role="tab" aria-selected="${(S.theme || "system") === v}" data-a="theme" data-v="${v}">${t}</button>`).join("")}</div>
+  <p class="sec lbl">Language</p>
+  <div class="seg" role="tablist" style="margin-top:0">${[["auto", "Automatic"], ["en", "English"], ["zh", "中文"]].map(([v, t]) => `<button role="tab" aria-selected="${(S.lang || "auto") === v}" data-a="lang" data-v="${v}">${t}</button>`).join("")}</div>
   <p class="sec lbl">Quiet places</p>
   <div class="group">${S.quiet.map((q, i) => `<div class="item"><div class="tx"><b>${esc(q.name)}</b><small>No reminders within ${G.QUIET_R} m</small></div><button class="btn red" style="width:auto;min-height:34px;margin:0;font-size:14px;padding:4px 12px" data-a="unquiet" data-v="${i}">Remove</button></div>`).join("") || `<div class="item"><div class="tx"><small>None. Add one from a reminder: Not now → Mute here.</small></div></div>`}</div>
   <p class="sec lbl">My locks</p>
@@ -2249,14 +2491,14 @@ V.trial = () => {
 
 /* ================= overlays ================= */
 function showPrompt(){
-  $("#overlay").innerHTML = `<div class="prompt" role="alertdialog" aria-modal="true" aria-label="Lock Check reminder"><div class="note">
+  $("#overlay").innerHTML = TRH(`<div class="prompt" role="alertdialog" aria-modal="true" aria-label="Lock Check reminder"><div class="note">
     <div class="h"><span class="appic">${I(IC.lock, 14).replace('stroke="currentColor"', 'stroke="#F0420F"')}</span><b style="color:var(--t1)">Lock Check</b><span style="margin-left:auto">now</span></div>
     <h2>Before you leave your bike</h2>
     <p>Lock the frame to a fixed stand, then as much of the bike as your locks allow.</p>
     <div class="group" style="margin-top:12px;background:var(--s3)"><div class="item"><span style="color:var(--sig)">${I(IC.lock, 20)}</span><div class="tx"><b>${esc(KITS[S.kit])}</b><small>${esc(placeNow())}</small></div></div></div>
     <button class="btn col" data-a="notParked" style="background:var(--s3)">I’m not parked<small>Not a stop. Nothing is saved.</small></button>
     <button class="btn white" data-a="pGuide">Show me how</button>
-    <button class="btn plain" data-a="notNow">Not now</button></div></div>`;
+    <button class="btn plain" data-a="notNow">Not now</button></div></div>`);
   const n = $("#overlay .note"); n.tabIndex = -1; n.focus({preventScroll:true});
 }
 function closeOverlay(){
@@ -2264,11 +2506,11 @@ function closeOverlay(){
   el.classList.add("closing"); setTimeout(() => { if (el.parentNode) el.remove(); }, RM.matches ? 0 : 290);
 }
 function showNotNow(){
-  $("#overlay").innerHTML = `<div class="ssheet" data-a="closeOverlay"><div class="in" role="dialog" aria-label="Not now" data-stop>
+  $("#overlay").innerHTML = TRH(`<div class="ssheet" data-a="closeOverlay"><div class="in" role="dialog" aria-label="Not now" data-stop>
     <span class="grab"></span><h2 style="font-size:26px;margin:6px 0 4px">Not now</h2><p class="t2">One tap. You can undo any of these in Settings.</p>
     <div class="group" style="margin-top:12px">${[["notParked", "I’m not parked", "Not a stop. Nothing is saved."], ["once", "Just this once", "Ask again next time I stop here."], ["muteHere", "Mute reminders near here", `Within ${G.QUIET_R} m of ${esc(placeNow())}.`], ["weekly", "I already lock well", "Once a week per place."], ["off", "Turn reminders off", "Lock guides stay available."]]
       .map(([a, t, s]) => `<button class="item" data-a="${a}"><div class="tx"><b>${t}</b><small>${s}</small></div><span class="chev">›</span></button>`).join("")}</div>
-  </div></div>`;
+  </div></div>`);
 }
 
 /* ================= rendering ================= */
@@ -2280,7 +2522,7 @@ function dockHTML(){
   if (view === "area") return `<div class="dock"><button class="btn ${areaState.status === "done" ? "" : "white"}" data-a="loadArea">${areaState.status === "done" ? "Refresh" : areaState.status === "loading" ? "Loading…" : "Show the numbers"}</button></div>`;
   return "";
 }
-function morph(el, html){ const t = document.createElement("div"); t.innerHTML = html; patchChildren(el, t); }
+function morph(el, html){ const t = document.createElement("div"); t.innerHTML = TRH(html); patchChildren(el, t); }
 function patchChildren(a, b){
   const an = [...a.childNodes], bn = [...b.childNodes];
   bn.forEach((y, i) => { const x = an[i]; if (!x) a.appendChild(y); else patchNode(x, y); });
@@ -2308,19 +2550,19 @@ function renderModal(){
   const body = (V[view] || (() => ""))();
   if (cur && shownModal === view){
     const mb = $("#mbody"); morph(mb, body);
-    const ob = cur.querySelector(".mbar"); if (ob){ const t = document.createElement("div"); t.innerHTML = bar; patchNode(ob, t.firstElementChild); }
+    const ob = cur.querySelector(".mbar"); if (ob){ const t = document.createElement("div"); t.innerHTML = TRH(bar); patchNode(ob, t.firstElementChild); }
     const d = cur.querySelector(".dock"); const nd = dockHTML();
-    if (d && nd){ const t = document.createElement("div"); t.innerHTML = nd; patchNode(d, t.firstElementChild); } else if (d) d.remove(); else if (nd) cur.querySelector(".in").insertAdjacentHTML("beforeend", nd);
+    if (d && nd){ const t = document.createElement("div"); t.innerHTML = TRH(nd); patchNode(d, t.firstElementChild); } else if (d) d.remove(); else if (nd) cur.querySelector(".in").insertAdjacentHTML("beforeend", TRH(nd));
   } else if (cur && !cur.classList.contains("full") && !full){
     // another card inside the same sheet: slide sideways like a navigation push / pop
     const dir = stack.length >= shownDepth ? "push" : "pop";
     cur.querySelector(".mbar").outerHTML = bar;
-    const mb = $("#mbody"); mb.innerHTML = body; mb.scrollTop = 0; mb.classList.remove("push", "pop"); void mb.offsetWidth; mb.classList.add(dir);
-    const d = cur.querySelector(".dock"); if (d) d.remove(); const nd = dockHTML(); if (nd) cur.querySelector(".in").insertAdjacentHTML("beforeend", nd);
-    cur.querySelector(".in").setAttribute("aria-label", TITLES[view] || "Lock Check");
+    const mb = $("#mbody"); mb.innerHTML = TRH(body); mb.scrollTop = 0; mb.classList.remove("push", "pop"); void mb.offsetWidth; mb.classList.add(dir);
+    const d = cur.querySelector(".dock"); if (d) d.remove(); const nd = dockHTML(); if (nd) cur.querySelector(".in").insertAdjacentHTML("beforeend", TRH(nd));
+    cur.querySelector(".in").setAttribute("aria-label", TR(TITLES[view] || "Lock Check"));
   } else {
     if (cur) cur.remove();
-    m.insertAdjacentHTML("beforeend", `<div class="modal ${full ? "full" : ""}" ${full ? "" : 'data-a="closeAll"'}><div class="in" tabindex="-1" aria-modal="true" data-stop role="dialog" aria-label="${esc(TITLES[view] || "Lock Check")}">${full ? "" : '<div class="mgrab"></div>'}${bar}<div class="mbody" id="mbody">${body}</div>${dockHTML()}</div></div>`);
+    m.insertAdjacentHTML("beforeend", TRH(`<div class="modal ${full ? "full" : ""}" ${full ? "" : 'data-a="closeAll"'}><div class="in" tabindex="-1" aria-modal="true" data-stop role="dialog" aria-label="${esc(TITLES[view] || "Lock Check")}">${full ? "" : '<div class="mgrab"></div>'}${bar}<div class="mbody" id="mbody">${body}</div>${dockHTML()}</div></div>`));
   }
   if (shownModal !== view){ const inn = m.querySelector(".modal:not(.closing) .in"); if (inn){ inn.classList.remove("scrolled"); setTimeout(() => inn.focus({preventScroll:true}), 60); } }
   shownModal = view; shownDepth = stack.length;
@@ -2349,7 +2591,7 @@ function liveUpdate(){
   renderSheet();
   drawMapLayers(false);
   if (view === "ride") renderModal();
-  if (view === "trial"){ const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; }; set("trRows", Trial.cur ? Trial.cur.rows.length : ""); set("lvSpd", Sense.fix ? Sense.fix.speed.toFixed(1) : "–"); set("trState", STATE_PILL[Engine.st][1]); }
+  if (view === "trial"){ const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; }; set("trRows", Trial.cur ? Trial.cur.rows.length : ""); set("lvSpd", Sense.fix ? Sense.fix.speed.toFixed(1) : "–"); set("trState", TR(STATE_PILL[Engine.st][1])); }
 }
 setInterval(() => { if (!$("#overlay").innerHTML) renderSheet(); }, 30000);
 
@@ -2394,7 +2636,7 @@ const A = {
   directions: () => { if (S.parked) window.open(`https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${S.parked.lat},${S.parked.lon}`, "_blank", "noopener"); },
   areaHere: () => { go("area"); A.loadArea(); },
   takePhoto: () => $("#photoIn").click(),
-  viewPhoto: () => { const ph = getPhoto(S.parked); if (!ph) return; $("#overlay").innerHTML = `<div class="viewer" data-a="closeOverlay"><img src="${ph.data}" alt="Photo of your locked bike"><button>Close</button></div>`; },
+  viewPhoto: () => { const ph = getPhoto(S.parked); if (!ph) return; $("#overlay").innerHTML = TRH(`<div class="viewer" data-a="closeOverlay"><img src="${ph.data}" alt="Photo of your locked bike"><button>Close</button></div>`); },
   showBike: () => { if (!S.parked || !map) return; followMe = false; renderMapTop(); setSnap("peek"); setTimeout(() => { const f = Sense.fix; if (f){ map.fitBounds(L.latLngBounds([[f.lat, f.lon], [S.parked.lat, S.parked.lon]]).pad(0.4), {paddingBottomRight:[0, $("#app").clientHeight - sheetY()]}); } else mapOffsetCenter(S.parked.lat, S.parked.lon, 18); }, 340); },
   unpark: () => { dropPhoto(); closeAll(); if (S.parked && !S.parked.sim) addLog("Rode off", standLabel(S.parked)); S.parked = null; save(); Engine.reset(); render(); },
   pGuide: () => { closeOverlay(); guideKit = S.kit; stack = []; view = "guide"; render(); },
@@ -2412,6 +2654,7 @@ const A = {
   off: () => { closeOverlay(); clearPractice(); S.freq = "off"; save(); closeAll(); toast("Reminders off. Lock guides stay available."); },
   freq: v => { S.freq = v; save(); render(); },
   theme: v => { S.theme = v; save(); applyTheme(); render(); },
+  lang: v => { S.lang = v; save(); applyLang(); render(); try { drawMapLayers(); } catch(e){} },
   unquiet: v => { S.quiet.splice(+v, 1); save(); render(); },
   addStand: async () => { pendingPt = null; if (pendingMk){ map.removeLayer(pendingMk); pendingMk = null; } if (!Sense.on) await Sense.start(); go("addstand"); },
   saveStand: () => {
@@ -2498,7 +2741,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:"){
   navigator.serviceWorker.addEventListener("message", e => e.data && handleAction(e.data.action));
 }
 const qa = new URLSearchParams(location.search).get("action");
-applyTheme(); render(); setSnap("half"); loadBundledStands();
+applyLang(); applyTheme(); render(); setSnap("half"); loadBundledStands();
 (function clock(){ const e = document.getElementById("sbTime"); if (e) e.textContent = new Date().toLocaleTimeString("en-GB", {hour:"numeric", minute:"2-digit"}).replace(/^0/, ""); setTimeout(clock, 20000); })();
 if (qa && S.setup) handleAction(qa);
 if (S.setup && S.autostart) Sense.start();
