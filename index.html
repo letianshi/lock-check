@@ -1115,6 +1115,59 @@ button{transition:transform .18s var(--ease),background-color .15s,opacity .15s,
 
 .dimtiles{filter:saturate(.35) brightness(1.04)}
 .modal .in .ssheet{}
+
+/* ===== Liquid glass: translucent layers that blur and brighten what is behind them, with a light edge that follows the pointer or the phone's tilt ===== */
+:root{--gx:30%;--gy:0%;--glass-tint:rgba(255,255,255,.52);--glass-tint-2:rgba(255,255,255,.22);--glass-edge:rgba(255,255,255,.75);--glass-edge-2:rgba(255,255,255,.18);--glass-shadow:0 10px 30px rgba(16,24,40,.14),0 1px 2px rgba(16,24,40,.08);--glass-blur:saturate(180%) blur(22px)}
+.glass,.round,.chip,.live,.iconbtn,.note,.toast,.mbar,.seg,.chip2,.dock .btn:not(.white),.glass-btn{position:relative;isolation:isolate;
+  background:linear-gradient(160deg,var(--glass-tint),var(--glass-tint-2))!important;
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  box-shadow:inset 0 1px 0 var(--glass-edge),inset 0 -1px 0 var(--glass-edge-2),inset 0 0 0 .5px rgba(255,255,255,.35),var(--glass-shadow)!important;
+  border:0}
+/* the moving highlight */
+.glass:before,.round:before,.chip:before,.live:before,.iconbtn:before,.note:before,.toast:before,.glass-btn:before,.dock .btn:not(.white):before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+  background:radial-gradient(120% 80% at var(--gx) var(--gy),rgba(255,255,255,.55),rgba(255,255,255,0) 55%);mix-blend-mode:soft-light;opacity:.9;transition:opacity .3s}
+.round:active,.live:active,.iconbtn:active,.glass-btn:active,.chip2:active{transform:scale(.92)!important;filter:brightness(1.08)}
+.live.on{color:var(--green)!important}
+.live.off{color:var(--t1)!important}
+.live.off i{background:var(--t2)}
+/* the sheet is glass too: the map shows through its top */
+.sheet{background:linear-gradient(180deg,rgba(242,243,245,.72) 0,rgba(242,243,245,.92) 120px,var(--bg) 260px)!important;-webkit-backdrop-filter:saturate(180%) blur(28px);backdrop-filter:saturate(180%) blur(28px);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 -10px 40px rgba(16,24,40,.16)!important}
+.handle .grab{background:rgba(60,60,67,.3)}
+/* modal bar and dock float as glass over the content */
+.mbar{position:sticky;top:0;border-radius:22px 22px 0 0;margin-bottom:-1px}
+.modal .in{background:rgba(242,243,245,.86)!important;-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px)}
+.dock{background:none!important}
+.dock .btn.white{box-shadow:0 8px 24px rgba(12,13,15,.25),inset 0 1px 0 rgba(255,255,255,.18)}
+.seg{padding:3px}
+.seg button[aria-selected=true]{background:rgba(255,255,255,.9)!important;box-shadow:0 2px 8px rgba(0,0,0,.12),inset 0 1px 0 #fff!important}
+.note{border-radius:30px}
+.toast{color:var(--t1)!important}
+.toast button{color:var(--blue)!important}
+.prompt{background:rgba(12,13,15,.18)!important}
+.ssheet .in{background:rgba(242,243,245,.84)!important;-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px)}
+.pass .band{background:linear-gradient(135deg,#2F80FF,#0A5FE0)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.hero-card{box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 40px -18px rgba(0,0,0,.5)!important}
+.btn.white{background:linear-gradient(180deg,#26282D,#0C0D0F)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 18px rgba(12,13,15,.2)}
+.btn.green{background:linear-gradient(180deg,#26C163,#14A44D)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(20,164,77,.3)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass,.round,.chip,.live,.iconbtn,.note,.toast,.mbar,.seg,.chip2,.glass-btn{background:rgba(255,255,255,.96)!important}}
+@media (prefers-reduced-transparency: reduce){.glass,.round,.chip,.live,.iconbtn,.note,.toast,.mbar,.seg,.chip2,.glass-btn,.sheet,.modal .in,.ssheet .in{background:var(--card)!important;-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+@media (prefers-color-scheme: dark){html:not([data-theme=light]){--glass-tint:rgba(60,60,67,.5);--glass-tint-2:rgba(30,30,34,.38);--glass-edge:rgba(255,255,255,.22);--glass-edge-2:rgba(255,255,255,.06);--glass-shadow:0 10px 30px rgba(0,0,0,.5)}
+html:not([data-theme=light]) .sheet{background:linear-gradient(180deg,rgba(0,0,0,.55) 0,rgba(0,0,0,.85) 120px,#000 260px)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 -10px 40px rgba(0,0,0,.6)!important}
+html:not([data-theme=light]) .modal .in,html:not([data-theme=light]) .ssheet .in{background:rgba(18,18,20,.86)!important}
+html:not([data-theme=light]) .seg button[aria-selected=true]{background:rgba(120,120,128,.5)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)!important}
+html:not([data-theme=light]) .btn.white{background:linear-gradient(180deg,#FFFFFF,#E5E5EA)!important;color:#000}
+html:not([data-theme=light]) .handle .grab{background:rgba(235,235,245,.3)}}
+html[data-theme=dark]{--glass-tint:rgba(60,60,67,.5);--glass-tint-2:rgba(30,30,34,.38);--glass-edge:rgba(255,255,255,.22);--glass-edge-2:rgba(255,255,255,.06);--glass-shadow:0 10px 30px rgba(0,0,0,.5)}
+html[data-theme=dark] .sheet{background:linear-gradient(180deg,rgba(0,0,0,.55) 0,rgba(0,0,0,.85) 120px,#000 260px)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 -10px 40px rgba(0,0,0,.6)!important}
+html[data-theme=dark] .modal .in,html[data-theme=dark] .ssheet .in{background:rgba(18,18,20,.86)!important}
+html[data-theme=dark] .seg button[aria-selected=true]{background:rgba(120,120,128,.5)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)!important}
+html[data-theme=dark] .btn.white{background:linear-gradient(180deg,#FFFFFF,#E5E5EA)!important;color:#000}
+html[data-theme=dark] .handle .grab{background:rgba(235,235,245,.3)}
+
+.note,.toast{--glass-tint:rgba(255,255,255,.84);--glass-tint-2:rgba(255,255,255,.68)}
+@media (prefers-color-scheme: dark){html:not([data-theme=light]) .note,html:not([data-theme=light]) .toast{--glass-tint:rgba(44,44,46,.86);--glass-tint-2:rgba(28,28,30,.74)}}
+html[data-theme=dark] .note,html[data-theme=dark] .toast{--glass-tint:rgba(44,44,46,.86);--glass-tint-2:rgba(28,28,30,.74)}
 </style>
 </head>
 <body>
@@ -1141,8 +1194,8 @@ button{transition:transform .18s var(--ease),background-color .15s,opacity .15s,
 "use strict";
 (() => {
 /* ================= constants ================= */
-const VERSION = "3.10";
-const G = {RIDE_MIN:60, END_GAP:5, STAND_R:30, DWELL:15, NEAR_P:10, AWAY_M:8, AWAY_STEPS:10, LEFT_M:40, RIDEOFF:30, QUIET_R:150, WEEK:7*864e5};
+const VERSION = "4.0";
+const G = {RIDE_MIN:60, RIDE_NEAR:15, MAX_ACC:50, COOLDOWN:10*60000, FAMILIAR:5, END_GAP:5, STAND_R:30, DWELL:20, NEAR_P:10, AWAY_M:8, AWAY_STEPS:10, LEFT_M:40, RIDEOFF:30, QUIET_R:150, WEEK:7*864e5};
 const KITS = {d:"One D-lock", dc:"D-lock + cable", dd:"Two D-locks", c:"Cable only"};
 const KIT_SHORT = {d:"1 D-lock", dc:"D + cable", dd:"2 D-locks", c:"Cable"};
 const KIT_TITLE = {d:"One lock can’t hold everything.", dc:"Frame and both wheels, to the stand.", dd:"Two locks, one on each wheel.", c:"A cable alone is not enough."};
@@ -1152,8 +1205,8 @@ const KIT_STEPS = {
   dd:[["D-lock: frame + rear wheel + stand","Around the post, as close to the stand as you can."],["Second D-lock: front wheel + stand","Fill the shackle. Leave no room to lever it."]],
   c:[["Cable: frame + rear wheel + stand","Do it anyway. It is better than leaving the bike loose."],["Same cable through the front wheel","Police advice is two locks, at least one a D-lock.",1]]
 };
-const TRIAL_LABELS = {T1:"T1 · Park and walk away (should prompt)",T2:"T2 · Walk past a stand (should stay silent)",T3:"T3 · Ride past a stand (should stay silent)",T4:"T4 · Stop at a stand, ride off (should stay silent)",X:"Other"};
-const TRIAL_EXPECT = {T1:true,T2:false,T3:false,T4:false,X:null};
+const TRIAL_LABELS = {T1:"T1 · Park and walk away (should prompt)",T2:"T2 · Walk past a stand (should stay silent)",T3:"T3 · Ride past a stand (should stay silent)",T4:"T4 · Stop at a stand, ride off (should stay silent)",T5:"T5 · Bus or taxi, then walk past a stand (should stay silent)",T6:"T6 · Park, walk around campus, ride off (one reminder)",T7:"T7 · Park where no stand is mapped (should prompt)",X:"Other"};
+const TRIAL_EXPECT = {T1:true,T2:false,T3:false,T4:false,T5:false,T6:true,T7:true,X:null};
 
 /* ================= storage ================= */
 const KEY = "lockcheck.v1", KEY_OSM = "lockcheck.osm", KEY_AREA = "lockcheck.area";
@@ -1244,7 +1297,7 @@ async function roadName(pt){
     return roadCache[k] = a.road || a.pedestrian || a.footway || a.neighbourhood || a.suburb || "";
   } catch(e){ return ""; }
 }
-function standLabel(s){ if (!s) return "this spot"; if (s.name && s.name !== "Cycle stand") return s.name; return s.road ? `Stand on ${s.road}` : "Cycle stand"; }
+function standLabel(s){ if (!s) return "this spot"; if (s.src === "spot" || (s.standId || "").startsWith("spot-")) return s.road ? `${s.road} (no mapped stand)` : "Where you stopped"; if (s.name && s.name !== "Cycle stand") return s.name; return s.road ? `Stand on ${s.road}` : "Cycle stand"; }
 
 /* ================= sensing ================= */
 const Sense = {
@@ -1352,9 +1405,13 @@ const Engine = {
     case "riding":
       if (this.veh > 10){ this.cyc = 0; this.set("idle", "vehicle speed"); break; }
       if (this.nonCyc >= G.END_GAP){
-        const p = this.lastCyc || f; const n = p.acc <= 50 || Sense.sim ? nearestStand(p, G.STAND_R) : null;
-        if (n){ this.end = {lat:p.lat, lon:p.lon}; this.stand = n.stand; this.dwell = 0; this.nd = 0; this.set("stand", `ride ended ${Math.round(n.d)} m from ${standLabel(n.stand)}`); }
-        else if (this.nonCyc > 90){ this.cyc = 0; this.set("idle", "ride ended away from any known stand"); }
+        const p = this.lastCyc || f;
+        if (p.acc <= G.MAX_ACC || Sense.sim){
+          const n = nearestStand(p, G.STAND_R);
+          const stand = n ? n.stand : {id:"spot-" + Math.round(p.lat*1e4) + "_" + Math.round(p.lon*1e4), name:"Where you stopped", lat:p.lat, lon:p.lon, src:"spot"};
+          this.end = {lat:p.lat, lon:p.lon}; this.stand = stand; this.dwell = 0; this.nd = 0;
+          this.set("stand", n ? `ride ended ${Math.round(n.d)} m from ${standLabel(n.stand)}` : "ride ended at a place with no mapped stand");
+        } else if (this.nonCyc > 90){ this.cyc = 0; this.set("idle", "ride ended, but GPS was too rough to place it"); }
       }
       break;
     case "stand":
@@ -1386,9 +1443,10 @@ const Engine = {
     }
     case "parked":
       if (this.nonCyc > 10) this.cyc = 0;
-      if (this.cyc >= G.RIDEOFF){
+      if (this.cyc >= (S.parked && dist(f, S.parked) < 60 ? G.RIDE_NEAR : G.RIDE_MIN)){
         const from = S.parked ? standLabel(S.parked) : "";
         if (S.parked && !S.parked.sim) addLog("Rode off", from);
+        if (typeof dropPhoto === "function") dropPhoto();
         S.parked = null; save(); this.set("riding", "cycling again"); render();
       }
       break;
@@ -1400,12 +1458,15 @@ const STATE_WORD = {idle:"Waiting for a ride", riding:"Riding", stand:"At a stan
 function gate(stand, pt){
   if (S.freq === "off") return "reminders are off";
   const q = S.quiet.find(q => dist(q, pt) <= G.QUIET_R); if (q) return `${q.name} is a quiet place`;
-  if (S.freq === "weekly" && S.lastPrompt[stand.id] && Date.now() - S.lastPrompt[stand.id] < G.WEEK) return "already reminded here this week";
+  const cool = Object.entries(S.cool || {}).find(([k, c]) => Date.now() - c.t < G.COOLDOWN && dist(c, pt) < G.QUIET_R); if (cool) return "you said you weren’t parked here a few minutes ago";
+  const recent = S.lastPrompt[stand.id] && Date.now() - S.lastPrompt[stand.id] < G.WEEK;
+  if (S.freq === "weekly" && recent) return "already reminded here this week";
+  if ((S.lockCount || {})[stand.id] >= G.FAMILIAR && recent) return `you’ve locked well here ${G.FAMILIAR} times in a row, so once a week is enough`;
   return null;
 }
 async function onParked(stand, pt, opts = {}){
   const sim = !!(opts.sim || Sense.sim);
-  if (!stand.road && stand.src === "osm" && !sim) roadName(stand).then(r => { if (r){ stand.road = r; put(KEY_OSM, OSM); if (S.parked && S.parked.standId === stand.id){ S.parked.road = r; save(); render(); } } });
+  if (!stand.road && (stand.src === "osm" || stand.src === "spot") && !sim) roadName(stand).then(r => { if (r){ stand.road = r; put(KEY_OSM, OSM); if (S.parked && S.parked.standId === stand.id){ S.parked.road = r; save(); render(); } } });
   S.parked = {standId:stand.id, name:stand.name, road:stand.road || "", lat:pt.lat, lon:pt.lon, t:Date.now(), sim};
   save();
   const why = (opts.manual || sim) ? null : gate(stand, pt);
@@ -1580,6 +1641,13 @@ function go(v){
 }
 function back(){ view = stack.pop() || "home"; render(); }
 function closeAll(){ stack = []; view = "home"; render(); }
+(function glassLight(){
+  let raf = 0, gx = 30, gy = 0;
+  const set = () => { raf = 0; document.documentElement.style.setProperty("--gx", gx.toFixed(1) + "%"); document.documentElement.style.setProperty("--gy", gy.toFixed(1) + "%"); };
+  const queue = () => { if (!raf) raf = requestAnimationFrame(set); };
+  addEventListener("pointermove", e => { const r = $("#app").getBoundingClientRect(); gx = 100*(e.clientX - r.left)/r.width; gy = 100*(e.clientY - r.top)/r.height - 20; queue(); }, {passive:true});
+  addEventListener("deviceorientation", e => { if (e.gamma == null) return; gx = 50 + Math.max(-45, Math.min(45, e.gamma)); gy = Math.max(-20, Math.min(60, (e.beta || 45) - 45)); queue(); }, {passive:true});
+})();
 const tap = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch(e){} };
 let toastT;
 function toast(msg, undo){
@@ -1910,6 +1978,7 @@ V.guide = () => {
     <div class="diagram">${bikeSVG(k)}</div>
     <div class="tl">${KIT_STEPS[k].map((s, i) => `<div class="row"><div class="dot ${s[2] ? "x" : ""}">${s[2] ? "!" : i + 1}</div><div><b>${esc(s[0])}</b><p>${esc(s[1])}</p></div></div>`).join("")}</div>
     ${k !== S.kit ? `<button class="btn" data-a="setKit" data-v="${k}">Make this my kit</button>` : ""}
+    ${S.parked && (S.parked.standId || "").startsWith("spot-") ? `<button class="btn glass-btn" data-a="saveSpot">${I(IC.plus, 18)} Save this stand <small>so it’s named next time</small></button>` : ""}
     <div class="group" style="margin-top:16px">
       <button class="item" data-a="go" data-v="nostand"><div class="tx"><b>Nothing solid to lock to?</b></div><span class="chev">›</span></button>
       <button class="item" data-a="areaHere"><div class="tx"><b>Bike thefts near here</b></div><span class="chev">›</span></button>
@@ -2073,7 +2142,7 @@ V.kitpick = () => `<div class="page">${pageHead("My locks")}
   <p class="sec lbl">How I usually lock</p>
   <div class="group">${["Frame only", "Frame + one wheel", "Frame + both wheels"].map(v => `<button class="item check" data-a="pickHabit" data-v="${v}"><div class="tx"><b>${v}</b></div><span class="val">${S.habit === v ? "✓" : ""}</span></button>`).join("")}</div></div>`;
 V.details = () => `<div class="page">${pageHead("Sensing details")}
-  <div class="card"><span class="lbl">Rule G</span><p style="font-size:15px">Cycling ≥${G.RIDE_MIN} s → ride ends within ${G.STAND_R} m of a stand → you stay ≥${G.DWELL} s → you walk ${G.AWAY_M} m or ${G.AWAY_STEPS} steps away → 5 s check you didn’t ride off → one reminder.</p></div>
+  <div class="card"><span class="lbl">Rule H</span><p style="font-size:15px">Cycling ≥${G.RIDE_MIN} s → ride ends within ${G.STAND_R} m of a stand → you stay ≥${G.DWELL} s → you walk ${G.AWAY_M} m or ${G.AWAY_STEPS} steps away → 5 s check you didn’t ride off → one reminder.</p></div>
   <p class="sec lbl">Decisions</p><div class="log">${esc(Sense.lines.slice().reverse().join("\n")) || "Nothing yet."}</div>
   <p class="sec lbl">Known limits</p>
   <div class="group">
@@ -2213,7 +2282,7 @@ async function download(name, text){
 const A = {
   back, go: v => go(v),
   ob: v => { ob = +v; render(); },
-  pickKit: v => { S.kit = v; guideKit = v; save(); render(); },
+  pickKit: v => { if (S.kit !== v) S.lockCount = {}; S.kit = v; guideKit = v; save(); render(); },
   pickHabit: v => { S.habit = v; save(); render(); },
   permAll: async () => { await Sense.askMotion(); await Sense.start(); render(); },
   permMotion: async () => { const ok = await Sense.askMotion(); toast(ok ? "Motion allowed. It starts with sensing." : "Motion isn’t available in this browser."); render(); },
@@ -2235,8 +2304,9 @@ const A = {
   },
   guide: () => { guideKit = S.kit; go("guide"); },
   kit: v => { guideKit = v; render(); },
-  setKit: v => { S.kit = v; save(); render(); },
-  locked: () => { tap(18); (Engine.ev = Engine.ev || []).push({t:Date.now(), st:"locked", why:"Marked in the app. Lock Check can’t see the lock."}); loggedInfo = {place: placeNow(), t: Date.now()}; if (!(S.parked && S.parked.sim)) addLog("Marked locked by you", placeNow()); if (S.parked && S.parked.sim){ S.parked = null; save(); } stack = []; view = "logged"; render(); },
+  setKit: v => { S.kit = v; S.lockCount = {}; save(); render(); },
+  saveSpot: () => { const p = S.parked; if (!p) return; const name = p.road || "My stand"; const st = {id:"mine-" + uid(), name, lat:p.lat, lon:p.lon, src:"mine"}; S.stands.push(st); S.parked.standId = st.id; S.parked.name = name; save(); lastStandDraw = 0; drawMapLayers(true); toast(`Saved “${name}” as a stand.`); render(); },
+  locked: () => { tap(18); if (S.parked && !S.parked.sim){ S.lockCount = S.lockCount || {}; S.lockCount[S.parked.standId] = (S.lockCount[S.parked.standId] || 0) + 1; } (Engine.ev = Engine.ev || []).push({t:Date.now(), st:"locked", why:"Marked in the app. Lock Check can’t see the lock."}); loggedInfo = {place: placeNow(), t: Date.now()}; if (!(S.parked && S.parked.sim)) addLog("Marked locked by you", placeNow()); if (S.parked && S.parked.sim){ S.parked = null; save(); } stack = []; view = "logged"; render(); },
   directions: () => { if (S.parked) window.open(`https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${S.parked.lat},${S.parked.lon}`, "_blank", "noopener"); },
   areaHere: () => { go("area"); A.loadArea(); },
   takePhoto: () => $("#photoIn").click(),
@@ -2246,7 +2316,7 @@ const A = {
   pGuide: () => { closeOverlay(); guideKit = S.kit; stack = []; view = "guide"; render(); },
   notNow: () => showNotNow(),
   closeOverlay: () => closeOverlay(),
-  notParked: () => { closeOverlay(); dropPhoto(); const p = S.parked; if (p && !p.sim) addLog("Not a stop", standLabel(p)); guidePlace = p ? standLabel(p) : ""; S.parked = null; save(); Engine.reset(); stack = []; view = "notparked"; render(); },
+  notParked: () => { closeOverlay(); dropPhoto(); const p = S.parked; if (p && !p.sim){ S.cool = S.cool || {}; S.cool[p.standId] = {t:Date.now(), lat:p.lat, lon:p.lon}; if (S.lockCount) S.lockCount[p.standId] = 0; } if (p && !p.sim) addLog("Not a stop", standLabel(p)); guidePlace = p ? standLabel(p) : ""; S.parked = null; save(); Engine.reset(); stack = []; view = "notparked"; render(); },
   once: () => { closeOverlay(); clearPractice(); toast("OK. Ask again next time you stop here."); closeAll(); },
   muteHere: () => {
     closeOverlay(); const p = S.parked || Sense.fix; if (!p){ toast("No position yet."); return; }
