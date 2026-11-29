@@ -1168,6 +1168,48 @@ html[data-theme=dark] .handle .grab{background:rgba(235,235,245,.3)}
 .note,.toast{--glass-tint:rgba(255,255,255,.84);--glass-tint-2:rgba(255,255,255,.68)}
 @media (prefers-color-scheme: dark){html:not([data-theme=light]) .note,html:not([data-theme=light]) .toast{--glass-tint:rgba(44,44,46,.86);--glass-tint-2:rgba(28,28,30,.74)}}
 html[data-theme=dark] .note,html[data-theme=dark] .toast{--glass-tint:rgba(44,44,46,.86);--glass-tint-2:rgba(28,28,30,.74)}
+
+/* ===== restraint pass: glass only on what floats over the map; content is solid; no gradients on buttons ===== */
+.mbar,.seg,.chip2,.dock .btn:not(.white),.glass-btn{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.mbar{background:transparent!important;box-shadow:none!important}
+.in.scrolled .mbar{background:var(--bg)!important;box-shadow:0 .5px 0 var(--sep)!important}
+.seg{background:#E4E6EA!important;box-shadow:none!important}
+.chip2{background:var(--card)!important;box-shadow:0 1px 2px rgba(0,0,0,.08)!important}
+.dock .btn:not(.white),.glass-btn{background:var(--s3)!important;box-shadow:none!important}
+.dock .btn:not(.white):before,.glass-btn:before{display:none}
+.modal .in,.ssheet .in{background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.btn.white{background:var(--t1)!important;box-shadow:none!important}
+.btn.green{background:var(--green)!important;box-shadow:none!important}
+.pass .band{background:var(--blue)!important;box-shadow:none!important}
+.card,.group,.pass,.stat,.diagram{box-shadow:0 .5px 0 rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.05)!important}
+.qa button{box-shadow:0 .5px 0 rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.05)}
+/* section titles read like headings, not eyebrow labels */
+.sec{margin:28px 4px 10px}
+.sec .lbl{font-size:20px;font-weight:700;letter-spacing:-.015em;text-transform:none;color:var(--t1)}
+.ico.plain{background:none!important;color:var(--t2);width:26px}
+/* phase cards */
+.now{display:flex;gap:12px;align-items:center}
+.now b{display:block;font-size:17px;font-weight:650}
+.now small{display:block;font-size:14px;color:var(--t2);margin-top:1px}
+.dotlive{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px var(--green-bg);flex:none}
+.steps{margin:10px 0 4px;padding:0;list-style:none;counter-reset:st}
+.steps li{counter-increment:st;display:grid;grid-template-columns:26px 1fr;gap:10px;padding:7px 0;align-items:start}
+.steps li:before{content:counter(st);width:24px;height:24px;border-radius:50%;background:var(--sig);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}
+.steps li.warn:before{content:"!";background:var(--amber-bg);color:var(--amber)}
+.steps b{font-size:15.5px;font-weight:600;line-height:1.35;margin-top:2px}
+.row2{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
+.row2 .btn{margin-top:10px}
+.findhero{display:flex;gap:16px;align-items:center;margin:14px 0 2px}
+.findhero .arrow{width:60px;height:60px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;flex:none;transition:transform .45s var(--ease)}
+.findhero b{display:block;font-size:40px;font-weight:800;letter-spacing:-.035em;line-height:1}
+.findhero small{display:block;font-size:14px;color:var(--t2);margin-top:4px}
+@media (prefers-color-scheme: dark){html:not([data-theme=light]) .seg{background:#2C2C2E!important}html:not([data-theme=light]) .card,html:not([data-theme=light]) .group,html:not([data-theme=light]) .pass,html:not([data-theme=light]) .stat{box-shadow:none!important}}
+html[data-theme=dark] .seg{background:#2C2C2E!important}
+html[data-theme=dark] .card,html[data-theme=dark] .group,html[data-theme=dark] .pass,html[data-theme=dark] .stat{box-shadow:none!important}
+
+.note{--glass-tint:rgba(255,255,255,.93)!important;--glass-tint-2:rgba(255,255,255,.86)!important}
+@media (prefers-color-scheme: dark){html:not([data-theme=light]) .note{--glass-tint:rgba(44,44,46,.94)!important;--glass-tint-2:rgba(30,30,32,.9)!important}}
+html[data-theme=dark] .note{--glass-tint:rgba(44,44,46,.94)!important;--glass-tint-2:rgba(30,30,32,.9)!important}
 </style>
 </head>
 <body>
@@ -1194,7 +1236,7 @@ html[data-theme=dark] .note,html[data-theme=dark] .toast{--glass-tint:rgba(44,44
 "use strict";
 (() => {
 /* ================= constants ================= */
-const VERSION = "4.0";
+const VERSION = "4.1";
 const G = {RIDE_MIN:60, RIDE_NEAR:15, MAX_ACC:50, COOLDOWN:10*60000, FAMILIAR:5, END_GAP:5, STAND_R:30, DWELL:20, NEAR_P:10, AWAY_M:8, AWAY_STEPS:10, LEFT_M:40, RIDEOFF:30, QUIET_R:150, WEEK:7*864e5};
 const KITS = {d:"One D-lock", dc:"D-lock + cable", dd:"Two D-locks", c:"Cable only"};
 const KIT_SHORT = {d:"1 D-lock", dc:"D + cable", dd:"2 D-locks", c:"Cable"};
@@ -1577,7 +1619,7 @@ async function areaFor(pt){
 
 
 /* ================= icons ================= */
-const I = (d, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I = (d, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC = {
   ride: '<circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 9h6l3.5 7.5M9 9l3 7.5L15 9M8 6h3"/>',
   pin: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
@@ -1879,26 +1921,67 @@ function nearbyHTML(){
   return `<div class="sec"><span class="lbl">Stands near you</span><button data-a="go" data-v="stands">All</button></div>
     <div class="hscroll">${list.map(({s, d}) => `<button class="scard" data-a="focusStand" data-v="${esc(s.id)}"><b class="num">${fmtM(d)}</b><span>${esc(standLabel(s))}</span><span class="t3" style="font-size:12px">${[s.cap ? s.cap + " spaces" : "", s.covered ? "covered" : "", s.src === "mine" ? "yours" : ""].filter(Boolean).map(esc).join(" · ") || "OpenStreetMap"}</span></button>`).join("")}</div>`;
 }
+/* ===== the sheet changes with the moment, like a flight card that knows the phase of the trip ===== */
+function phase(){
+  const st = Engine.st;
+  if (st === "riding") return "riding";
+  if (st === "stand" || st === "leaving") return "stopped";
+  if (S.parked){ const f = Sense.fix; return f && !gpsPoor() && !S.parked.sim && dist(f, S.parked) >= 25 ? "away" : "parked"; }
+  return (Sense.on || Sense.sim) ? "ready" : "off";
+}
+const PHASE_TITLE = {off:"Lock Check", ready:"Ready", riding:"Riding", stopped:"Lock up", parked:"Parked", away:"Your bike"};
+function readyCardHTML(){
+  const f = Sense.fix, n = f && !gpsPoor() ? nearestStand(f, 5000) : null;
+  return `<div class="card tapcard" data-a="go" data-v="ride" role="button" aria-label="How Lock Check decides">
+    <div class="now"><span class="dotlive"></span><div><b>Listening for a ride</b><small>${Engine.cyc ? `Cycling ${Math.round(Engine.cyc)} s of ${G.RIDE_MIN} s` : `A ride counts after ${G.RIDE_MIN} s of cycling`}</small></div></div>
+    <p class="hint" style="margin-top:12px">Silent while you ride. One reminder when you walk away from the bike${f ? ` · GPS ±${Math.round(f.acc)} m` : ""}.</p></div>`;
+}
+function offCardHTML(){
+  return `<div class="card"><div class="empty"><div><h2 style="font-size:22px">Start before you ride.</h2>
+      <p class="t2" style="font-size:14px;margin-top:4px">Put the phone on your mount. Lock Check keeps the screen on and stays silent until you walk away from the bike.</p></div>
+      <div style="border-radius:12px;overflow:hidden">${bikeSVG(S.kit, true)}</div></div>
+    <button class="btn green" data-a="start">Start ride</button></div>`;
+}
+function lockupCardHTML(){
+  const where = Engine.stand ? standLabel(Engine.stand) : "this stand";
+  const dwell = Math.min(G.DWELL, Math.round(Engine.dwell || 0));
+  return `<div class="card">
+    <div class="cardhead"><span class="pill stand"><i></i>${Engine.st === "leaving" ? "Ready when you go" : `Stopped ${dwell} s`}</span><span class="lbl">${esc(where)}</span></div>
+    <h2 style="margin-top:12px">${esc(KITS[S.kit])}</h2>
+    <ol class="steps">${KIT_STEPS[S.kit].map(st => `<li class="${st[2] ? "warn" : ""}"><b>${esc(st[0])}</b></li>`).join("")}</ol>
+    <div class="row2"><button class="btn white" data-a="lockedEarly">I’ve locked it</button><button class="btn" data-a="guide">Diagram</button></div>
+    <p class="hint">Or just walk away: you get one reminder about ${G.AWAY_M} m from the bike.</p></div>`;
+}
+function awayCardHTML(){
+  const p = S.parked, s = finderState(p); if (!s || s.near) return passHTML();
+  const mins = Math.max(1, Math.round(s.d / 1.3 / 60));
+  return `<div class="card">
+    <div class="cardhead"><span class="pill parked"><i></i>Parked ${since(p.t) === "Just now" ? "just now" : since(p.t) + " ago"}</span><span class="lbl">${esc(standLabel(p))}</span></div>
+    <div class="findhero" id="finder"><span class="arrow" style="transform:rotate(${s.rel ?? s.b}deg)">${I('<path d="M12 3l6 16-6-4-6 4z" fill="currentColor"/>', 30)}</span>
+      <div><b class="num">${fmtM(s.d)}</b><small>${s.rel == null ? `${s.word.charAt(0).toUpperCase() + s.word.slice(1)} of you` : "Follow the arrow"} · about ${mins} min on foot</small></div></div>
+    <div class="row2"><button class="btn white" data-a="directions">Walk there</button><button class="btn" data-a="showBike">Show on map</button></div></div>
+    ${passHTML()}`;
+}
 function sheetHTML(){
-  const on = Sense.on || Sense.sim;
-  const f = Sense.fix;
-  return `<div class="shead"><h1>${S.parked && Engine.st !== "riding" ? "Parked" : on ? HEADLINE[Engine.st] : "Lock Check"}</h1>
-      ${Sense.sim ? `<span class="live on"><i></i>Practice</span>` : `<button class="live ${on ? "on" : "off"}" data-a="${on ? "stop" : "start"}" aria-label="${on ? "Stop sensing" : "Start sensing"}"><i></i>${on ? "Sensing" : "Start"}</button>`}
+  const on = Sense.on || Sense.sim, ph = phase(), f = Sense.fix;
+  const now = {off:offCardHTML, ready:readyCardHTML, riding:rideCardHTML, stopped:lockupCardHTML, parked:passHTML, away:awayCardHTML}[ph]();
+  const calm = ph === "riding" || ph === "stopped";
+  return `<div class="shead"><h1>${PHASE_TITLE[ph]}</h1>
+      ${Sense.sim ? `<span class="live on"><i></i>Practice</span>` : on ? `<button class="live on" data-a="stop" aria-label="Stop sensing"><i></i>Sensing</button>` : ph === "off" ? "" : `<button class="live off" data-a="start" aria-label="Start sensing"><i></i>Start</button>`}
       <button class="iconbtn" data-a="go" data-v="settings" aria-label="Settings">${I(IC.gear, 18)}</button></div>
-    ${gpsPoor() ? `<div class="banner">${I(IC.target, 18)}<div><b>Location is rough: ±${Math.round(f.acc)} m.</b> Lock Check needs about ±${GOOD_ACC} m to know which stand you’re at. On a laptop this is normal; on a phone, step outside.</div></div>` : ""}
-    ${passHTML()}
-    <div id="rideHost">${S.parked && Engine.st !== "riding" && !Sense.sim ? "" : rideCardHTML()}</div>
-    ${nearbyHTML()}
+    ${gpsPoor() && !calm ? `<div class="banner">${I(IC.target, 18)}<div><b>Location is rough: ±${Math.round(f.acc)} m.</b> Lock Check needs about ±${GOOD_ACC} m to tell which stand you’re at. Normal on a laptop; on a phone, step outside.</div></div>` : ""}
+    ${!navigator.onLine ? `<div class="banner" style="background:var(--s3);color:var(--t2)">${I(IC.x, 18)}<div>Offline. Stands and theft data from your last visit still work.</div></div>` : ""}
+    <div id="rideHost">${now}</div>
+    ${calm ? "" : `${ph === "away" || ph === "parked" ? "" : nearbyHTML()}
     <div class="sec"><span class="lbl">Recent</span>${S.log.length ? `<button data-a="go" data-v="logbook">Logbook</button>` : ""}</div>
-    <div class="group">${S.log.slice().sort((a, b) => b.t - a.t).slice(0, 3).map(l => logItem(l)).join("") || emptyHTML("No stops yet", "After your first ride ends at a stand, it shows here with the time and whether you checked your lock.")}</div>
-    <div class="sec"><span class="lbl">Tools</span></div>
-    <div class="group">
-      <button class="item" data-a="manual"><span class="ico" style="background:var(--blue-bg);color:var(--blue)">${I(IC.park, 18)}</span><div class="tx"><b>I’m parking now</b><small>Skip the sensing, go straight to the lock guide</small></div><span class="chev">›</span></button>
-      <button class="item" data-a="guide"><span class="ico" style="background:var(--sig-bg);color:var(--sig)">${I(IC.lock, 18)}</span><div class="tx"><b>Lock guide</b><small>${esc(KITS[S.kit])}</small></div><span class="chev">›</span></button>
-      <button class="item" data-a="go" data-v="area"><span class="ico" style="background:var(--amber-bg);color:var(--amber)">${I(IC.chart, 18)}</span><div class="tx"><b>Thefts near here</b><small>police.uk, last 12 months</small></div><span class="chev">›</span></button>
-      <button class="item" data-a="go" data-v="stands"><span class="ico" style="background:var(--s3);color:var(--t1)">${I(IC.pin, 18)}</span><div class="tx"><b>Stands</b><small>${allStands().length} known · add or remove</small></div><span class="chev">›</span></button>
-      <button class="item" data-a="go" data-v="trial"><span class="ico" style="background:var(--green-bg);color:var(--green)">${I(IC.ride, 18)}</span><div class="tx"><b>Field test</b><small>Record T1–T4 for the report</small></div><span class="chev">›</span></button>
-    </div>`;
+    <div class="group">${S.log.slice().sort((a, b) => b.t - a.t).slice(0, 3).map(l => logItem(l)).join("") || emptyHTML("No stops yet", "Your first stop at a stand shows here, with the time and whether you checked your lock.")}</div>
+    <div class="group" style="margin-top:22px">
+      ${ph === "parked" || ph === "away" ? "" : `<button class="item" data-a="manual"><span class="ico plain">${I(IC.park, 18)}</span><div class="tx"><b>I’m parking now</b><small>Skip the sensing, open the lock guide</small></div><span class="chev">›</span></button>`}
+      <button class="item" data-a="guide"><span class="ico plain">${I(IC.lock, 18)}</span><div class="tx"><b>Lock guide</b><small>${esc(KITS[S.kit])}</small></div><span class="chev">›</span></button>
+      <button class="item" data-a="go" data-v="area"><span class="ico plain">${I(IC.chart, 18)}</span><div class="tx"><b>Thefts near here</b><small>police.uk records</small></div><span class="chev">›</span></button>
+      <button class="item" data-a="go" data-v="stands"><span class="ico plain">${I(IC.pin, 18)}</span><div class="tx"><b>Stands</b><small>${allStands().length.toLocaleString("en-GB")} mapped</small></div><span class="chev">›</span></button>
+      <button class="item" data-a="go" data-v="trial"><span class="ico plain">${I(IC.ride, 18)}</span><div class="tx"><b>Field test</b><small>Record trials for the report</small></div><span class="chev">›</span></button>
+    </div>`}`;
 }
 const HEADLINE = {idle:"Ready", riding:"Riding", stand:"At a stand", leaving:"Locking up", parked:"Parked"};
 
@@ -2263,7 +2346,7 @@ function onEngineChange(){ renderSheet(); if (view === "ride") renderModal(); dr
 function liveUpdate(){
   if (!!S.parked !== !!document.querySelector("#sheetBody .pass")){ renderSheet(); return; } // passMismatch
   updateFinder();
-  const h = document.getElementById("rideHost"); if (h) morph(h, S.parked && Engine.st !== "riding" && !Sense.sim ? "" : rideCardHTML());
+  renderSheet();
   drawMapLayers(false);
   if (view === "ride") renderModal();
   if (view === "trial"){ const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; }; set("trRows", Trial.cur ? Trial.cur.rows.length : ""); set("lvSpd", Sense.fix ? Sense.fix.speed.toFixed(1) : "–"); set("trState", STATE_PILL[Engine.st][1]); }
@@ -2306,6 +2389,7 @@ const A = {
   kit: v => { guideKit = v; render(); },
   setKit: v => { S.kit = v; S.lockCount = {}; save(); render(); },
   saveSpot: () => { const p = S.parked; if (!p) return; const name = p.road || "My stand"; const st = {id:"mine-" + uid(), name, lat:p.lat, lon:p.lon, src:"mine"}; S.stands.push(st); S.parked.standId = st.id; S.parked.name = name; save(); lastStandDraw = 0; drawMapLayers(true); toast(`Saved “${name}” as a stand.`); render(); },
+  lockedEarly: () => { const st = Engine.stand, end = Engine.end; if (!st || !end) return A.locked(); Engine.set("parked", "you marked it locked before walking away"); onParked(st, end, {manual:true}); closeOverlay(); A.locked(); },
   locked: () => { tap(18); if (S.parked && !S.parked.sim){ S.lockCount = S.lockCount || {}; S.lockCount[S.parked.standId] = (S.lockCount[S.parked.standId] || 0) + 1; } (Engine.ev = Engine.ev || []).push({t:Date.now(), st:"locked", why:"Marked in the app. Lock Check can’t see the lock."}); loggedInfo = {place: placeNow(), t: Date.now()}; if (!(S.parked && S.parked.sim)) addLog("Marked locked by you", placeNow()); if (S.parked && S.parked.sim){ S.parked = null; save(); } stack = []; view = "logged"; render(); },
   directions: () => { if (S.parked) window.open(`https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${S.parked.lat},${S.parked.lon}`, "_blank", "noopener"); },
   areaHere: () => { go("area"); A.loadArea(); },
@@ -2395,7 +2479,7 @@ function countUp(root){
     requestAnimationFrame(step);
   });
 }
-new MutationObserver(() => countUp(document.body)).observe(document.body, {childList:true, subtree:true});
+/* count-up removed: numbers should simply be right, not perform */
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible"){ Sense.gapNote = false; Sense.lock(); return; }
   // Screen-lock shortcut: phone locked after you stayed with the bike = you are walking away. Browsers stop sensing now, so decide now.
@@ -2404,6 +2488,7 @@ document.addEventListener("visibilitychange", () => {
     onParked(Engine.stand, Engine.end);
   }
 });
+addEventListener("online", () => renderSheet()); addEventListener("offline", () => renderSheet());
 $("#app").addEventListener("scroll", () => { if ($("#app").scrollTop) $("#app").scrollTop = 0; });
 $("#photoIn").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; if (f && S.parked) savePhoto(f); e.target.value = ""; });
 
