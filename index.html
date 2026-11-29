@@ -1389,7 +1389,7 @@ const ZH = {
   "wave":"波浪架", "bollard":"短柱", "front wheel":"前轮夹", "post":"立柱", "butterfly clips":"蝶形夹", "gates":"栏杆", "floor":"地面", "staple":"U 形架",
   "added by you":"你添加的", "Each time a ride ends at a stand.":"每次骑行在停车架旁结束时。", "I’m parking here now":"我现在就停在这里", "Loading…":"加载中…",
   "How many bike thefts police.uk recorded around your bike in the last 12 months.":"过去 12 个月 police.uk 在你的车周围记录的自行车失窃数量。",
-  "English":"English", "Updated":"已更新", "m":"m", "Around you":"你的周围", "Make this my kit":"设为我的锁具",
+  "English":"English", "Updated":"已更新", "‹ Back":"‹ 返回", "Marked in the app. Lock Check can’t see the lock.":"在应用里标记。Lock Check 看不到锁。", "m":"m", "Around you":"你的周围", "Make this my kit":"设为我的锁具",
   // toasts
   "Photo saved on this phone.":"照片已保存在这台手机上。", "Download was not saved.":"下载未保存。",
   "Motion allowed. It starts with sensing.":"已允许运动传感器，将随感知一起开启。", "Motion isn’t available in this browser.":"这个浏览器不支持运动传感器。",
@@ -1430,7 +1430,7 @@ const ZH_RX = [
   [/^GPS ±(\d+) m\.?$/, (m, n) => `GPS ±${n} m`],
   [/^(\d+\.\d) m\/s$/, (m, v) => `${v} m/s`],
   [/^Silent while you ride\. One reminder when you walk away from the bike(?: · GPS ±(\d+) m)?\.$/, (m, n) => `骑行时保持安静，离开车时提醒一次${n ? ` · GPS ±${n} m` : ""}。`],
-  [/^Lock Check can’t see your lock\. This records that you said it’s done, at this spot, (\d\d:\d\d)\.$/, (m, t) => `Lock Check 看不到你的锁。这里记录的是你在 ${t} 于此处表示已经锁好。`],
+  [/^Lock Check can’t see your lock\. This records that you said it’s done, at (.+), (\d\d:\d\d)\.$/, (m, w, t) => `Lock Check 看不到你的锁。这里记录的是你在 ${t} 于${TR(w)}表示已经锁好。`],
   [/^At your position, accurate to ±(\d+) m\. Stand next to the stand\. Tip: you can also long-press the map anywhere\.$/, (m, n) => `使用你当前的位置，精度 ±${n} m。请站在停车架旁边。提示：也可以在地图任意位置长按。`],
   [/^Couldn’t reach OpenStreetMap \((.+)\)\. Lock Check tries again in 30 s, or tap Refresh\.$/, (m, e) => `无法连接 OpenStreetMap（${e}）。Lock Check 会在 30 秒后重试，也可以点“刷新”。`],
   [/^Updated from OpenStreetMap at (\d\d:\d\d)\.$/, (m, t) => `${t} 已从 OpenStreetMap 更新。`],
@@ -2557,7 +2557,7 @@ function renderModal(){
   } else if (cur && !cur.classList.contains("full") && !full){
     // another card inside the same sheet: slide sideways like a navigation push / pop
     const dir = stack.length >= shownDepth ? "push" : "pop";
-    cur.querySelector(".mbar").outerHTML = bar;
+    cur.querySelector(".mbar").outerHTML = TRH(bar);
     const mb = $("#mbody"); mb.innerHTML = TRH(body); mb.scrollTop = 0; mb.classList.remove("push", "pop"); void mb.offsetWidth; mb.classList.add(dir);
     const d = cur.querySelector(".dock"); if (d) d.remove(); const nd = dockHTML(); if (nd) cur.querySelector(".in").insertAdjacentHTML("beforeend", TRH(nd));
     cur.querySelector(".in").setAttribute("aria-label", TR(TITLES[view] || "Lock Check"));
