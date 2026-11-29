@@ -1294,7 +1294,9 @@ const ZH = {
   "The published advice is a proper cycle stand or another immovable object.":"官方建议是锁在正规的自行车停车架或其他无法移动的物体上。",
   "Lock Check stays quiet here. When you come back, your bike is on the map and the card shows how far away it is. Riding off ends the stop.":"Lock Check 在这里不再打扰你。回来时，地图上会标出你的车，卡片会显示有多远。骑走即结束这次停车。",
   "What happens next":"接下来会怎样", "Parked position":"停车位置", "Until you ride off":"直到你骑走",
-  "No known stand within 30 m, no reminder. Add it on Stands.":"30 m 内没有已知停车架，所以不会提醒。可以在“停车架”里添加。",
+  "No known stand within 30 m: you still get the reminder, labelled “Where you stopped”.":"30 m 内没有已知停车架时仍会提醒，位置显示为“你停下的地方”。",
+  "A ride that ends within 30 m of a stand is named after it. Anywhere else still counts, as “Where you stopped”. Long-press the map to add a stand.":"在停车架 30 m 内结束的骑行会以该停车架命名；在其他地方结束也算，显示为“你停下的地方”。长按地图可添加停车架。",
+  "Add one where you stand, or long-press the map.":"在你所在位置添加，或长按地图。", "No stands mapped here yet":"这里还没有收录停车架",
   "Looks like walking away. “I’m not parked” clears it.":"看起来你正在离开。点“我没有停车”即可清除。",
   "Or just walk away: you get one reminder about 8 m from the bike.":"也可以直接走开：离车约 8 m 时你会收到一次提醒。",
   "Should remind":"应当提醒", "Should stay silent":"应当保持安静",
@@ -1321,7 +1323,6 @@ const ZH = {
   "Closest stands":"最近的停车架", "Nearest":"最近", "Known nearby":"附近已知", "Added by you":"你添加的", "Cycle stand":"自行车停车架",
   "Where you stopped":"你停下的地方", "this spot":"这个位置", "this stand":"这个停车架", "Practice stand":"练习停车架", "Test stand":"测试停车架",
   "Save stand":"保存停车架", "Refresh from OpenStreetMap":"从 OpenStreetMap 刷新", "Unmapped stands":"未收录的停车架",
-  "Reminders only fire within 30 m of a known stand. Long-press the map to add one anywhere.":"只有在已知停车架 30 m 范围内才会提醒。长按地图可在任意位置添加。",
   "Stand data © OpenStreetMap contributors.":"停车架数据 © OpenStreetMap 贡献者。", "Library, east side":"图书馆东侧",
   "Time and stand name":"时间和停车架名称",
   // logbook
@@ -2329,13 +2330,13 @@ function standsGroup(n){
   const f = Sense.fix || S.parked;
   if (!f) return `<div class="group"><div class="item"><div class="tx"><small>Start sensing to see stands near you.</small></div></div></div>`;
   const list = allStands().filter(s => s.id !== "sim-stand").map(s => ({s, d:dist(f, s)})).sort((a, b) => a.d - b.d).slice(0, n);
-  if (!list.length) return `<div class="group">${emptyHTML("No stands mapped here yet", "Add one where you stand, or long-press the map. Reminders only fire within 30 m of a stand.")}</div>`;
+  if (!list.length) return `<div class="group">${emptyHTML("No stands mapped here yet", "Add one where you stand, or long-press the map.")}</div>`;
   return `<div class="group">${list.map(({s, d}) => `<a class="item" style="color:inherit;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${s.lat},${s.lon}">
     <span style="width:10px;height:10px;border-radius:50%;flex:none;background:${s.src === "mine" ? "var(--sig)" : "var(--t2)"}"></span>
     <div class="tx"><b>${esc(standLabel(s))}</b><small>${[s.cap ? s.cap + " spaces" : "", s.covered ? "covered" : "", s.kind, s.src === "mine" ? "added by you" : ""].filter(Boolean).map(esc).join(" · ") || "OpenStreetMap"}</small></div>
     <span class="val num">${fmtM(d)}</span><span class="chev">›</span></a>`).join("")}</div>`;
 }
-V.stands = () => `<div class="page">${pageHead("Stands", `Reminders only fire within ${G.STAND_R} m of a known stand. Long-press the map to add one anywhere.`)}
+V.stands = () => `<div class="page">${pageHead("Stands", `A ride that ends within ${G.STAND_R} m of a stand is named after it. Anywhere else still counts, as “Where you stopped”. Long-press the map to add a stand.`)}
   <div class="stats"><div class="stat"><span class="lbl">Known nearby</span><b class="num">${Sense.fix ? allStands().filter(s => dist(Sense.fix, s) < 600).length : allStands().length}</b></div><div class="stat"><span class="lbl">Added by you</span><b class="num">${S.stands.filter(s => s.src === "mine").length}</b></div></div>
   <button class="btn white" data-a="addStand">${I(IC.plus, 20)} Add a stand where I am</button>
   <button class="btn" data-a="refreshOsm">Refresh from OpenStreetMap</button>
@@ -2474,7 +2475,7 @@ V.details = () => `<div class="page">${pageHead("Sensing details")}
     <div class="item"><div class="tx"><b>Pushing the bike away</b><small>Looks like walking away. “I’m not parked” clears it.</small></div></div>
     <div class="item"><div class="tx"><b>Locking the phone beside the bike</b><small>After 15 s at a stand this counts as walking away, so the reminder comes a little early. Turn it off in Settings.</small></div></div>
     <div class="item"><div class="tx"><b>Screen off</b><small>Browsers stop location. Keep the app open while riding.</small></div></div>
-    <div class="item"><div class="tx"><b>Unmapped stands</b><small>No known stand within ${G.STAND_R} m, no reminder. Add it on Stands.</small></div></div>
+    <div class="item"><div class="tx"><b>Unmapped stands</b><small>No known stand within ${G.STAND_R} m: you still get the reminder, labelled “Where you stopped”.</small></div></div>
   </div></div>`;
 V.trial = () => {
   const c = Trial.cur, f = Sense.fix;
