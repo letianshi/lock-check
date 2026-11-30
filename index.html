@@ -1411,7 +1411,7 @@ const zhDur = s => s.replace(/(\d+) h/g, "$1 小时").replace(/(\d+) min/g, "$1 
 const ZH_RX = [
   [/^A ride counts after (\d+) s, not (\d+) s, and you stay (\d+) s, not (\d+) s\. While recording you can also skip the ride\. Trials are marked “quick” in the CSV and are not rule H results\.$/, (m, a, b, c, d) => `骑行满 ${a} 秒（而不是 ${b} 秒）即算一次骑行，停留 ${c} 秒（而不是 ${d} 秒）。记录时还可以跳过骑行。这些测试在 CSV 中标为 “quick”，不算 rule H 的结果。`],
   [/^Quick test mode( · ride skipped)?$/, (m, s) => s ? "快速测试模式 · 已跳过骑行" : "快速测试模式"],
-  [/^(.+) · (\d+)s · quick(, ride skipped)?$/, (m, d, n, s) => `${d} · ${n}秒 · 快速${s ? "，已跳过骑行" : ""}`],
+  [/^(.+) · (\d+)s · quick(, ride skipped)?$/, (m, d, n, s) => `${TR(d)} · ${n}秒 · 快速${s ? "，已跳过骑行" : ""}`],
   [/^[\d.,]+ k?m$/, m => m],
   [/^([\d,]+) mapped$/, (m, n) => `已收录 ${n} 个`],
   [/^(\d+) spaces$/, (m, n) => `${n} 个车位`],
