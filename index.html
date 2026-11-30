@@ -1237,8 +1237,10 @@ html[data-theme=dark] .note{--glass-tint:rgba(44,44,46,.94)!important;--glass-ti
 "use strict";
 (() => {
 /* ================= constants ================= */
-const VERSION = "4.2";
+const VERSION = "4.3";
 const G = {RIDE_MIN:60, RIDE_NEAR:15, MAX_ACC:50, COOLDOWN:10*60000, FAMILIAR:5, END_GAP:5, STAND_R:30, DWELL:20, NEAR_P:10, AWAY_M:8, AWAY_STEPS:10, LEFT_M:40, RIDEOFF:30, QUIET_R:150, WEEK:7*864e5};
+const G_FULL = Object.assign({}, G), G_QUICK = {RIDE_MIN:10, RIDE_NEAR:5, DWELL:10};   // quick test mode: shorter waits for field tests only
+function applyQuick(){ Object.assign(G, G_FULL, (typeof S !== "undefined" && S.quick) ? G_QUICK : {}); }
 /* ================= language: English / 简体中文 =================
    Templates stay in English. TRH() translates each HTML string once, before it reaches the DOM,
    so morph() compares Chinese with Chinese and nothing re-renders twice. */
@@ -1369,7 +1371,7 @@ const ZH = {
   "One tap. You can undo any of these in Settings.":"点一下即可。任何一项都可以在设置中撤销。",
   // field test
   "Do each scenario for real. Positions are stored relative to the start, never as coordinates.":"每个场景都要真实操作。位置只按相对起点保存，从不保存坐标。",
-  "Start recording":"开始记录", "Saved trials":"已保存的测试", "A ride counts after 60 s of cycling":"骑行满 60 秒才算一次骑行",
+  "Start recording":"开始记录", "Quick test mode":"快速测试模式", "Skip the ride: it ended here":"跳过骑行：就在这里结束", "Waiting for a GPS fix.":"正在等待 GPS 定位。", "Saved trials":"已保存的测试", "A ride counts after 60 s of cycling":"骑行满 60 秒才算一次骑行",
   "T1 · Park and walk away":"T1 · 停车后走开", "T2 · Walk past a stand":"T2 · 步行经过停车架", "T3 · Ride past a stand":"T3 · 骑车经过停车架",
   "T4 · Stop at a stand, ride off":"T4 · 在停车架旁停下后骑走", "T5 · Bus or taxi, then walk past a stand":"T5 · 乘公交或出租车后步行经过停车架",
   "T6 · Park, walk around campus, ride off":"T6 · 停车、在校园里走一圈、再骑走", "T7 · Park where no stand is mapped":"T7 · 停在未收录停车架的地方",
@@ -1407,6 +1409,9 @@ const ZH_DIR = {"north":"北", "north-east":"东北", "east":"东", "south-east"
 const ZH_MON = {Jan:1, Feb:2, Mar:3, Apr:4, May:5, Jun:6, Jul:7, Aug:8, Sep:9, Sept:9, Oct:10, Nov:11, Dec:12};
 const zhDur = s => s.replace(/(\d+) h/g, "$1 小时").replace(/(\d+) min/g, "$1 分钟").replace(/(\d+) s\b/g, "$1 秒");
 const ZH_RX = [
+  [/^A ride counts after (\d+) s, not (\d+) s, and you stay (\d+) s, not (\d+) s\. While recording you can also skip the ride\. Trials are marked “quick” in the CSV and are not rule H results\.$/, (m, a, b, c, d) => `骑行满 ${a} 秒（而不是 ${b} 秒）即算一次骑行，停留 ${c} 秒（而不是 ${d} 秒）。记录时还可以跳过骑行。这些测试在 CSV 中标为 “quick”，不算 rule H 的结果。`],
+  [/^Quick test mode( · ride skipped)?$/, (m, s) => s ? "快速测试模式 · 已跳过骑行" : "快速测试模式"],
+  [/^(.+) · (\d+)s · quick(, ride skipped)?$/, (m, d, n, s) => `${d} · ${n}秒 · 快速${s ? "，已跳过骑行" : ""}`],
   [/^[\d.,]+ k?m$/, m => m],
   [/^([\d,]+) mapped$/, (m, n) => `已收录 ${n} 个`],
   [/^(\d+) spaces$/, (m, n) => `${n} 个车位`],
@@ -1492,10 +1497,11 @@ const TRIAL_EXPECT = {T1:true,T2:false,T3:false,T4:false,T5:false,T6:true,T7:tru
 
 /* ================= storage ================= */
 const KEY = "lockcheck.v1", KEY_OSM = "lockcheck.osm", KEY_AREA = "lockcheck.area";
-const DEF = {setup:false, kit:"dc", habit:"Frame + one wheel", freq:"every", quiet:[], stands:[], log:[], parked:null, lastPrompt:{}, wake:true, autostart:true, trials:[], lockShortcut:true};
+const DEF = {setup:false, kit:"dc", habit:"Frame + one wheel", freq:"every", quiet:[], stands:[], log:[], parked:null, lastPrompt:{}, wake:true, autostart:true, trials:[], lockShortcut:true, quick:false};
 const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ? Object.assign(structuredClone(d), v) : structuredClone(d); } catch(e) { return structuredClone(d); } };
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e) { return false; } };
 let S = load(KEY, DEF);
+applyQuick();
 let OSM = load(KEY_OSM, {q:[], stands:[]});
 let AREA = load(KEY_AREA, {});
 const save = () => put(KEY, S);
@@ -1772,7 +1778,7 @@ async function notify(){
 /* ================= field test recorder ================= */
 const Trial = {
   cur:null,
-  start(label){ this.cur = {id:uid(), label, start:Date.now(), rows:[], events:[], prompted:null, base:null}; Sense.note(`field test ${label} started`); },
+  start(label){ this.cur = {id:uid(), label, start:Date.now(), rows:[], events:[], prompted:null, base:null, mode:S.quick ? "quick" : "full", skipped:false}; Sense.note(`field test ${label} started${S.quick ? " (quick test mode)" : ""}`); },
   add(f){
     const c = this.cur; if (!c) return;
     if (!c.base) c.base = {lat:f.lat, lon:f.lon};
@@ -1783,25 +1789,26 @@ const Trial = {
   result(prompted, why){ if (this.cur && this.cur.prompted == null) this.cur.prompted = prompted ? "prompt" : "silent (" + why + ")"; },
   stop(){
     const c = this.cur; if (!c) return null; this.cur = null;
-    const out = {id:c.id, label:c.label, start:c.start, secs:Math.round((Date.now() - c.start)/1000), outcome:c.prompted || "silent", rows:c.rows, events:c.events};
+    const out = {id:c.id, label:c.label, start:c.start, secs:Math.round((Date.now() - c.start)/1000), outcome:c.prompted || "silent", rows:c.rows, events:c.events, mode:c.mode || "full", skipped:!!c.skipped};
     S.trials.push(out);
     while (!save() && S.trials.length > 1) S.trials.shift();
     return out;
   }
 };
 function trialsCSV(){
-  const lines = ["trial_id,label,started,t_s,x_m,y_m,accuracy_m,speed_ms,activity,accel_sd,steps,state,event"];
+  const lines = ["trial_id,label,mode,ride_skipped,started,t_s,x_m,y_m,accuracy_m,speed_ms,activity,accel_sd,steps,state,event"];
   for (const tr of S.trials){
     const st = new Date(tr.start).toISOString();
-    for (const r of tr.rows) lines.push([tr.id, tr.label, st, ...r, ""].join(","));
-    for (const e of tr.events) lines.push([tr.id, tr.label, st, e[0], "", "", "", "", "", "", "", "", '"' + e[1].replace(/"/g, "'") + '"'].join(","));
+    const md = tr.mode || "full", sk = tr.skipped ? "yes" : "no";
+    for (const r of tr.rows) lines.push([tr.id, tr.label, md, sk, st, ...r, ""].join(","));
+    for (const e of tr.events) lines.push([tr.id, tr.label, md, sk, st, e[0], "", "", "", "", "", "", "", "", '"' + e[1].replace(/"/g, "'") + '"'].join(","));
   }
   return lines.join("\n");
 }
 function trialsSummaryCSV(){
-  return ["trial_id,label,started,duration_s,expected,outcome,matches"].concat(S.trials.map(tr => {
+  return ["trial_id,label,mode,ride_skipped,started,duration_s,expected,outcome,matches"].concat(S.trials.map(tr => {
     const e = TRIAL_EXPECT[tr.label]; const got = tr.outcome.startsWith("prompt");
-    return [tr.id, tr.label, new Date(tr.start).toISOString(), tr.secs, e == null ? "" : e ? "prompt" : "silent", '"' + tr.outcome + '"', e == null ? "" : (e === got ? "yes" : "no")].join(",");
+    return [tr.id, tr.label, tr.mode || "full", tr.skipped ? "yes" : "no", new Date(tr.start).toISOString(), tr.secs, e == null ? "" : e ? "prompt" : "silent", '"' + tr.outcome + '"', e == null ? "" : (e === got ? "yes" : "no")].join(",");
   })).join("\n");
 }
 
@@ -2480,13 +2487,16 @@ V.details = () => `<div class="page">${pageHead("Sensing details")}
 V.trial = () => {
   const c = Trial.cur, f = Sense.fix;
   return `<div class="page">${pageHead("Field test", "Do each scenario for real. Positions are stored relative to the start, never as coordinates.")}
+  <div class="group"><div class="item"><div class="tx"><b>Quick test mode</b><small>A ride counts after ${G_QUICK.RIDE_MIN} s, not ${G_FULL.RIDE_MIN} s, and you stay ${G_QUICK.DWELL} s, not ${G_FULL.DWELL} s. While recording you can also skip the ride. Trials are marked “quick” in the CSV and are not rule H results.</small></div>${sw("quick")}</div></div>
   ${c ? `<div class="card"><div class="cardhead"><span class="pill riding"><i></i>Recording</span><span class="lbl">${esc(c.label)}</span></div>
       <div class="tiles"><div><span class="lbl">GPS fixes</span><b class="num" id="trRows">${c.rows.length}</b></div><div><span class="lbl">Speed</span><b class="num"><span id="lvSpd">${f ? f.speed.toFixed(1) : "–"}</span> <span class="t3" style="font-size:13px">m/s</span></b></div><div><span class="lbl">State</span><b id="trState">${esc(STATE_PILL[Engine.st][1])}</b></div></div>
+      ${S.quick && (Engine.st === "idle" || Engine.st === "parked") ? `<button class="btn" data-a="skipRide">Skip the ride: it ended here</button>` : ""}
+      ${S.quick ? `<p class="t3" style="font-size:13px;margin:6px 2px">Quick test mode${c.skipped ? " · ride skipped" : ""}</p>` : ""}
       <button class="btn red" data-a="trialStop">Stop and save</button></div>`
     : `<div class="group">${Object.entries(TRIAL_LABELS).map(([k, v]) => `<button class="item check" data-a="trialPick" data-v="${k}"><div class="tx"><b>${esc(v.split(" (")[0])}</b><small>${TRIAL_EXPECT[k] == null ? "Free trial" : TRIAL_EXPECT[k] ? "Should remind" : "Should stay silent"}</small></div><span class="val">${(V.trial.pick || "T1") === k ? "✓" : ""}</span></button>`).join("")}</div>
       <button class="btn white" data-a="trialStart">Start recording</button>`}
   <p class="sec lbl">Saved trials</p>
-  ${S.trials.length ? `<div class="group"><table><thead><tr><th>Trial</th><th>Expected</th><th>Result</th></tr></thead><tbody>${S.trials.slice().reverse().map(tr => { const e = TRIAL_EXPECT[tr.label], got = tr.outcome.startsWith("prompt"); return `<tr><td><b>${esc(tr.label)}</b><br><span class="t3" style="font-size:12px">${esc(dayTime(tr.start))} · ${tr.secs}s</span></td><td class="t2">${e == null ? "–" : e ? "remind" : "silent"}</td><td style="font-weight:700;color:${e == null ? "var(--t1)" : e === got ? "var(--green)" : "var(--red)"}">${got ? "remind" : "silent"}</td></tr>`; }).join("")}</tbody></table></div>
+  ${S.trials.length ? `<div class="group"><table><thead><tr><th>Trial</th><th>Expected</th><th>Result</th></tr></thead><tbody>${S.trials.slice().reverse().map(tr => { const e = TRIAL_EXPECT[tr.label], got = tr.outcome.startsWith("prompt"); return `<tr><td><b>${esc(tr.label)}</b><br><span class="t3" style="font-size:12px">${esc(dayTime(tr.start))} · ${tr.secs}s${tr.mode === "quick" ? ` · quick${tr.skipped ? ", ride skipped" : ""}` : ""}</span></td><td class="t2">${e == null ? "–" : e ? "remind" : "silent"}</td><td style="font-weight:700;color:${e == null ? "var(--t1)" : e === got ? "var(--green)" : "var(--red)"}">${got ? "remind" : "silent"}</td></tr>`; }).join("")}</tbody></table></div>
     <button class="btn" data-a="exportTrials">Export traces (CSV)</button><button class="btn" data-a="exportSummary">Export summary (CSV)</button><button class="btn red" data-a="delTrials">Delete all trials</button>` : `<div class="group"><div class="item"><div class="tx"><small>None yet.</small></div></div></div>`}</div>`;
 };
 
@@ -2683,6 +2693,13 @@ const A = {
   trialPick: v => { V.trial.pick = v; render(); },
   trialStart: async () => { const label = V.trial.pick || "T1"; if (!Sense.on) await Sense.start(); Engine.reset(); Trial.start(label); render(); },
   trialStop: () => { const t = Trial.stop(); toast(t ? `Saved ${t.label}: ${t.outcome.startsWith("prompt") ? "reminded" : "silent"}.` : "Nothing recorded."); render(); },
+  skipRide: () => {
+    const f = Sense.fix; if (!Trial.cur || !S.quick) return;
+    if (!f){ toast("Waiting for a GPS fix."); return; }
+    Engine.cyc = G.RIDE_MIN; Engine.nonCyc = 0; Engine.lastCyc = f; Engine.veh = 0;
+    Trial.cur.skipped = true; Trial.event("ride skipped by tester (quick test mode)");
+    Engine.set("riding", "test: ride skipped, it ended here"); render();
+  },
   exportTrials: () => download("lockcheck-field-tests.csv", trialsCSV()),
   exportSummary: () => download("lockcheck-field-tests-summary.csv", trialsSummaryCSV()),
   delTrials: () => { S.trials = []; save(); render(); },
@@ -2704,7 +2721,7 @@ document.addEventListener("click", e => {
 function clearPractice(){ if (S.parked && S.parked.sim){ S.parked = null; save(); Engine.reset(); } }
 document.addEventListener("change", e => {
   const t = e.target;
-  if (t.dataset.set){ S[t.dataset.set] = t.checked; save(); if (t.dataset.set === "wake"){ S.wake ? Sense.lock() : Sense.unlock(); } }
+  if (t.dataset.set){ S[t.dataset.set] = t.checked; save(); if (t.dataset.set === "wake"){ S.wake ? Sense.lock() : Sense.unlock(); } if (t.dataset.set === "quick"){ applyQuick(); Sense.note(S.quick ? "quick test mode on" : "quick test mode off"); render(); } }
 });
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
