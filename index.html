@@ -7,11 +7,11 @@
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="description" content="Lock Check reminds you how to lock your bike, once, when you walk away from it at a stand.">
+<meta name="description" content="Velock reminds you how to lock your bike, once, when you walk away from it at a stand.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Lock Check</title>
+<title>Velock</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -1217,7 +1217,7 @@ html[data-theme=dark] .note{--glass-tint:rgba(44,44,46,.94)!important;--glass-ti
 <div id="app">
   <div id="mapWrap"><div id="map"></div></div>
   <div class="maptop" id="mapTop"></div>
-  <section class="sheet" id="sheet" aria-label="Lock Check"><div class="handle" id="handle"><span class="grab"></span></div><div class="sheetbody" id="sheetBody"></div></section>
+  <section class="sheet" id="sheet" aria-label="Velock"><div class="handle" id="handle"><span class="grab"></span></div><div class="sheetbody" id="sheetBody"></div></section>
   <div id="modals"></div>
   <input type="file" id="photoIn" accept="image/*" capture="environment" hidden>
   <div id="overlay"></div>
@@ -1237,7 +1237,7 @@ html[data-theme=dark] .note{--glass-tint:rgba(44,44,46,.94)!important;--glass-ti
 "use strict";
 (() => {
 /* ================= constants ================= */
-const VERSION = "4.3";
+const VERSION = "4.4";
 const G = {RIDE_MIN:60, RIDE_NEAR:15, MAX_ACC:50, COOLDOWN:10*60000, FAMILIAR:5, END_GAP:5, STAND_R:30, DWELL:20, NEAR_P:10, AWAY_M:8, AWAY_STEPS:10, LEFT_M:40, RIDEOFF:30, QUIET_R:150, WEEK:7*864e5};
 const G_FULL = Object.assign({}, G), G_QUICK = {RIDE_MIN:10, RIDE_NEAR:5, DWELL:10};   // quick test mode: shorter waits for field tests only
 function applyQuick(){ Object.assign(G, G_FULL, (typeof S !== "undefined" && S.quick) ? G_QUICK : {}); }
@@ -1248,7 +1248,7 @@ const isZh = () => S.lang === "zh" || (S.lang !== "en" && /^zh/i.test(navigator.
 const LOC = () => isZh() ? "zh-CN" : "en-GB";
 const ZH = {
   // brand, navigation, titles
-  "Lock Check":"Lock Check", "Lock Check reminder":"Lock Check 提醒", "Settings":"设置", "Stands":"停车架", "Logbook":"记录", "Map":"地图",
+  "Velock":"Velock", "Velock reminder":"Velock 提醒", "Settings":"设置", "Stands":"停车架", "Logbook":"记录", "Map":"地图",
   "Lock guide":"上锁指南", "Field test":"实地测试", "Sensing details":"感知详情", "This ride":"本次骑行", "Ride details":"骑行详情",
   "Thefts near here":"附近的失窃", "Thefts here":"此处失窃", "Add a stand":"添加停车架", "No stand":"没有停车架", "My locks":"我的锁",
   "Your bike":"你的车", "Ready":"就绪", "Riding":"骑行中", "Lock up":"上锁", "Parked":"已停车", "Practice":"练习",
@@ -1269,8 +1269,8 @@ const ZH = {
   "you asked for the lock guide":"你主动打开了上锁指南",
   // home sheet
   "Start before you ride.":"出发前先开启。", "Start ride":"开始骑行", "Recent":"最近",
-  "Tap Start, put the phone on your mount. Lock Check keeps the screen on.":"点“开始”，把手机放上车把支架。Lock Check 会保持屏幕常亮。",
-  "Put the phone on your mount. Lock Check keeps the screen on and stays silent until you walk away from the bike.":"把手机放上车把支架。Lock Check 会保持屏幕常亮，直到你离开车之前都不会打扰你。",
+  "Tap Start, put the phone on your mount. Velock keeps the screen on.":"点“开始”，把手机放上车把支架。Velock 会保持屏幕常亮。",
+  "Put the phone on your mount. Velock keeps the screen on and stays silent until you walk away from the bike.":"把手机放上车把支架。Velock 会保持屏幕常亮，直到你离开车之前都不会打扰你。",
   "Stands near you":"附近的停车架", "No stops yet":"还没有停车记录",
   "Your first stop at a stand shows here, with the time and whether you checked your lock.":"第一次在停车架旁停车后会显示在这里，包括时间和你是否确认了上锁。",
   "I’m parking now":"我现在停车", "Skip the sensing, open the lock guide":"跳过感知，直接打开上锁指南", "police.uk records":"police.uk 记录",
@@ -1294,7 +1294,7 @@ const ZH = {
   "Got it. Not parked.":"知道了，没有停车。", "Not a stop. Nothing is saved.":"不算停车，不会保存任何内容。",
   "Noted. Your check, not ours.":"已记录。确认的是你，不是我们。", "Lock it here anyway":"仍然锁在这里", "Nothing solid to lock to?":"附近没有牢固的东西可锁？",
   "The published advice is a proper cycle stand or another immovable object.":"官方建议是锁在正规的自行车停车架或其他无法移动的物体上。",
-  "Lock Check stays quiet here. When you come back, your bike is on the map and the card shows how far away it is. Riding off ends the stop.":"Lock Check 在这里不再打扰你。回来时，地图上会标出你的车，卡片会显示有多远。骑走即结束这次停车。",
+  "Velock stays quiet here. When you come back, your bike is on the map and the card shows how far away it is. Riding off ends the stop.":"Velock 在这里不再打扰你。回来时，地图上会标出你的车，卡片会显示有多远。骑走即结束这次停车。",
   "What happens next":"接下来会怎样", "Parked position":"停车位置", "Until you ride off":"直到你骑走",
   "No known stand within 30 m: you still get the reminder, labelled “Where you stopped”.":"30 m 内没有已知停车架时仍会提醒，位置显示为“你停下的地方”。",
   "A ride that ends within 30 m of a stand is named after it. Anywhere else still counts, as “Where you stopped”. Long-press the map to add a stand.":"在停车架 30 m 内结束的骑行会以该停车架命名；在其他地方结束也算，显示为“你停下的地方”。长按地图可添加停车架。",
@@ -1328,7 +1328,7 @@ const ZH = {
   "Stand data © OpenStreetMap contributors.":"停车架数据 © OpenStreetMap 贡献者。", "Library, east side":"图书馆东侧",
   "Time and stand name":"时间和停车架名称",
   // logbook
-  "Each time a ride ends at a stand, Lock Check notes the time, the place and whether you checked. Your check rate and a 12-week calendar build up here.":"每次骑行在停车架旁结束，Lock Check 都会记下时间、地点以及你是否确认了上锁。确认率和 12 周日历会在这里逐渐形成。",
+  "Each time a ride ends at a stand, Velock notes the time, the place and whether you checked. Your check rate and a 12-week calendar build up here.":"每次骑行在停车架旁结束，Velock 都会记下时间、地点以及你是否确认了上锁。确认率和 12 周日历会在这里逐渐形成。",
   "Your record starts with your first stop":"你的记录从第一次停车开始", "Each stop":"每次停车", "Every stop":"每次停车", "None yet.":"暂无。",
   "Locked":"已上锁", "Not a stop":"不算停车", "Muted here":"此处已静音", "Rode off":"已骑走", "Marked locked by you":"你标记为已上锁", "Stop":"停止",
   "Today":"今天", "No data yet":"暂无数据", "Decisions":"决策",
@@ -1351,12 +1351,12 @@ const ZH = {
   "Shows the reminder on the lock screen":"在锁屏上显示提醒", "Location and motion":"位置和运动", "Location while open":"打开时使用位置",
   "Needed to sense rides":"用于感知骑行", "Motion sensor":"运动传感器", "Counts steps as you walk away. Optional.":"在你离开时计步，可选。",
   "Keep screen on while sensing":"感知时保持屏幕常亮", "Browsers pause location when it’s off":"屏幕关闭时浏览器会暂停定位",
-  "Browsers pause location when the screen is off. Ride with Lock Check open on your mount; it keeps the screen on.":"屏幕关闭时浏览器会暂停定位。骑行时请把 Lock Check 开着放在车把支架上，它会保持屏幕常亮。",
+  "Browsers pause location when the screen is off. Ride with Velock open on your mount; it keeps the screen on.":"屏幕关闭时浏览器会暂停定位。骑行时请把 Velock 开着放在车把支架上，它会保持屏幕常亮。",
   "Browsers stop location. Keep the app open while riding.":"浏览器会停止定位。骑行时请保持应用打开。",
   "Remind when I lock my phone at a stand":"在停车架旁锁屏时提醒我", "After 20 s with the bike, locking the screen counts as walking away":"在车旁停留 20 秒后，锁屏即视为离开",
   "After 15 s at a stand this counts as walking away, so the reminder comes a little early. Turn it off in Settings.":"在停车架旁停留 15 秒后锁屏会被视为离开，所以提醒会来得稍早一些。可以在设置中关闭。",
   "Start when the app opens":"打开应用时自动开始", "Screen off":"屏幕关闭", "Locking the phone beside the bike":"在车旁锁屏",
-  "Pushing the bike away":"推车离开", "Known limits":"已知局限", "What Lock Check will not do":"Lock Check 不会做的事",
+  "Pushing the bike away":"推车离开", "Known limits":"已知局限", "What Velock will not do":"Velock 不会做的事",
   "Export my records":"导出我的记录", "Delete everything":"删除全部数据", "Stored on this phone only":"只保存在这台手机上",
   "Stays on this phone":"只保存在这台手机上", "Until deleted":"直到删除", "No account. Your route is never stored.":"无需账号。你的路线从不保存。",
   "Your route":"你的路线", "Rule H":"规则 H", "Testing":"测试", "Free trial":"自由测试", "Sensing details":"感知详情", "Full sensing log":"完整感知日志",
@@ -1366,7 +1366,7 @@ const ZH = {
   "Tap Delete everything again to confirm.":"再点一次“删除全部数据”以确认。",
   // onboarding
   "Set up · 20 seconds":"设置 · 20 秒", "One reminder, when you walk away from your bike.":"只在你离开车时提醒一次。",
-  "When a ride ends at a cycle stand and you walk off, Lock Check shows how to lock with the locks you carry. It never sees your lock and never speaks while you ride.":"当骑行在自行车停车架旁结束、你准备离开时，Lock Check 会告诉你如何用随身的锁把车锁好。它看不到你的锁，骑行时也从不打扰你。",
+  "When a ride ends at a cycle stand and you walk off, Velock shows how to lock with the locks you carry. It never sees your lock and never speaks while you ride.":"当骑行在自行车停车架旁结束、你准备离开时，Velock 会告诉你如何用随身的锁把车锁好。它看不到你的锁，骑行时也从不打扰你。",
   "Tells a ride from a walk, finds the stand.":"区分骑行和步行，找到停车架。", "Allow what it needs.":"授予所需的权限。",
   "One tap. You can undo any of these in Settings.":"点一下即可。任何一项都可以在设置中撤销。",
   // field test
@@ -1376,13 +1376,13 @@ const ZH = {
   "T4 · Stop at a stand, ride off":"T4 · 在停车架旁停下后骑走", "T5 · Bus or taxi, then walk past a stand":"T5 · 乘公交或出租车后步行经过停车架",
   "T6 · Park, walk around campus, ride off":"T6 · 停车、在校园里走一圈、再骑走", "T7 · Park where no stand is mapped":"T7 · 停在未收录停车架的地方",
   "(should prompt)":"（应提醒）", "(should stay silent)":"（应保持安静）", "(one reminder)":"（一次提醒）",
-  "What happened":"发生了什么", "How Lock Check decides":"Lock Check 如何判断", "What the app decided, and why":"应用做了什么判断，以及原因",
+  "What happened":"发生了什么", "How Velock decides":"Velock 如何判断", "What the app decided, and why":"应用做了什么判断，以及原因",
   "Cycling ≥60 s → ride ends within 30 m of a stand → you stay ≥20 s → you walk 8 m or 10 steps away → a 5 s check that you didn’t ride off → one reminder.":"骑行 ≥60 秒 → 在停车架 30 m 内结束骑行 → 停留 ≥20 秒 → 走开 8 m 或 10 步 → 5 秒确认你没有骑走 → 提醒一次。",
   "Cycling ≥60 s → ride ends within 30 m of a stand → you stay ≥20 s → you walk 8 m or 10 steps away → 5 s check you didn’t ride off → one reminder.":"骑行 ≥60 秒 → 在停车架 30 m 内结束骑行 → 停留 ≥20 秒 → 走开 8 m 或 10 步 → 5 秒确认你没有骑走 → 提醒一次。",
-  "If this ride ends within 30 m of a stand, Lock Check watches what you do next.":"如果这次骑行在停车架 30 m 内结束，Lock Check 会留意你接下来的动作。",
+  "If this ride ends within 30 m of a stand, Velock watches what you do next.":"如果这次骑行在停车架 30 m 内结束，Velock 会留意你接下来的动作。",
   "Stopped. Stay with the bike 20 s, as you would to lock it. Riding on cancels.":"已停下。像上锁时那样在车旁停留 20 秒。继续骑走即取消。",
   "One reminder when you walk 8 m or 10 steps from the bike.":"离车 8 m 或 10 步时提醒一次。", "No more reminders here until you ride off.":"骑走之前这里不会再提醒。",
-  "Lock Check starts listening after 60 s of cycling.":"骑行 60 秒后 Lock Check 开始留意。",
+  "Velock starts listening after 60 s of cycling.":"骑行 60 秒后 Velock 开始留意。",
   "20 s by the bike, about the time it takes to lock":"在车旁 20 秒，大约是上锁所需的时间", "Stay 20 s with the bike":"在车旁停留 20 秒",
   "Walk 8 m away → one reminder":"走开 8 m → 提醒一次",
   // OpenStreetMap bicycle_parking types
@@ -1391,18 +1391,18 @@ const ZH = {
   "wave":"波浪架", "bollard":"短柱", "front wheel":"前轮夹", "post":"立柱", "butterfly clips":"蝶形夹", "gates":"栏杆", "floor":"地面", "staple":"U 形架",
   "added by you":"你添加的", "Each time a ride ends at a stand.":"每次骑行在停车架旁结束时。", "I’m parking here now":"我现在就停在这里", "Loading…":"加载中…",
   "How many bike thefts police.uk recorded around your bike in the last 12 months.":"过去 12 个月 police.uk 在你的车周围记录的自行车失窃数量。",
-  "English":"English", "Updated":"已更新", "‹ Back":"‹ 返回", "Marked in the app. Lock Check can’t see the lock.":"在应用里标记。Lock Check 看不到锁。", "m":"m", "Around you":"你的周围", "Make this my kit":"设为我的锁具",
+  "English":"English", "Updated":"已更新", "‹ Back":"‹ 返回", "Marked in the app. Velock can’t see the lock.":"在应用里标记。Velock 看不到锁。", "m":"m", "Around you":"你的周围", "Make this my kit":"设为我的锁具",
   // toasts
   "Photo saved on this phone.":"照片已保存在这台手机上。", "Download was not saved.":"下载未保存。",
   "Motion allowed. It starts with sensing.":"已允许运动传感器，将随感知一起开启。", "Motion isn’t available in this browser.":"这个浏览器不支持运动传感器。",
-  "On iPhone, add Lock Check to your Home Screen first, then allow notifications.":"在 iPhone 上，请先把 Lock Check 添加到主屏幕，再允许通知。",
+  "On iPhone, add Velock to your Home Screen first, then allow notifications.":"在 iPhone 上，请先把 Velock 添加到主屏幕，再允许通知。",
   "Notifications on.":"通知已开启。", "Notifications not allowed.":"通知未被允许。", "No location yet. Here’s the guide for your locks.":"还没有位置信息。这是适合你的锁的指南。",
   "OK. Ask again next time you stop here.":"好的，下次在这里停车时再问你。", "No position yet.":"还没有位置。", "Reminders are back for this place.":"这个地点的提醒已恢复。",
   "Once a week per place from now on.":"从现在起每个地点每周一次。", "Reminders off. Lock guides stay available.":"提醒已关闭，上锁指南仍然可用。",
   "Still waiting for your position.":"仍在等待你的位置。", "Getting your position. Try again in a moment.":"正在获取你的位置，请稍后再试。",
   "Looking up stands…":"正在查找停车架…", "Couldn’t reach OpenStreetMap.":"无法连接 OpenStreetMap。", "Nothing recorded.":"没有记录。",
   "Everything deleted from this phone.":"已从这台手机上删除全部数据。", "Practice finished: no reminder, because you rode off.":"练习结束：你骑走了，所以没有提醒。",
-  "This browser has no location. Lock Check can’t sense rides here.":"这个浏览器无法定位，Lock Check 在这里无法感知骑行。",
+  "This browser has no location. Velock can’t sense rides here.":"这个浏览器无法定位，Velock 在这里无法感知骑行。",
   "Location is blocked. Allow it in your browser’s site settings, then start again.":"定位已被禁止。请在浏览器的网站设置中允许，然后重新开始。",
 };
 const ZH_DIR = {"north":"北", "north-east":"东北", "east":"东", "south-east":"东南", "south":"南", "south-west":"西南", "west":"西", "north-west":"西北"};
@@ -1435,14 +1435,14 @@ const ZH_RX = [
   [/^GPS ±(\d+) m\.?$/, (m, n) => `GPS ±${n} m`],
   [/^(\d+\.\d) m\/s$/, (m, v) => `${v} m/s`],
   [/^Silent while you ride\. One reminder when you walk away from the bike(?: · GPS ±(\d+) m)?\.$/, (m, n) => `骑行时保持安静，离开车时提醒一次${n ? ` · GPS ±${n} m` : ""}。`],
-  [/^Lock Check can’t see your lock\. This records that you said it’s done, at (.+), (\d\d:\d\d)\.$/, (m, w, t) => `Lock Check 看不到你的锁。这里记录的是你在 ${t} 于${TR(w)}表示已经锁好。`],
+  [/^Velock can’t see your lock\. This records that you said it’s done, at (.+), (\d\d:\d\d)\.$/, (m, w, t) => `Velock 看不到你的锁。这里记录的是你在 ${t} 于${TR(w)}表示已经锁好。`],
   [/^At your position, accurate to ±(\d+) m\. Stand next to the stand\. Tip: you can also long-press the map anywhere\.$/, (m, n) => `使用你当前的位置，精度 ±${n} m。请站在停车架旁边。提示：也可以在地图任意位置长按。`],
-  [/^Couldn’t reach OpenStreetMap \((.+)\)\. Lock Check tries again in 30 s, or tap Refresh\.$/, (m, e) => `无法连接 OpenStreetMap（${e}）。Lock Check 会在 30 秒后重试，也可以点“刷新”。`],
+  [/^Couldn’t reach OpenStreetMap \((.+)\)\. Velock tries again in 30 s, or tap Refresh\.$/, (m, e) => `无法连接 OpenStreetMap（${e}）。Velock 会在 30 秒后重试，也可以点“刷新”。`],
   [/^Updated from OpenStreetMap at (\d\d:\d\d)\.$/, (m, t) => `${t} 已从 OpenStreetMap 更新。`],
   [/^Your kit: (.+)\. Switch to see the others\.$/, (m, k) => `你的锁具：${TR(k)}。切换可查看其他组合。`],
   [/^Your kit: (.+)\.$/, (m, k) => `你的锁具：${TR(k)}。`],
   [/^Location is rough: ±(\d+) m\.$/, (m, n) => `定位不准：±${n} m。`],
-  [/^Lock Check needs about ±(\d+) m to tell which stand you’re at\.(.*)$/, (m, n, r) => `Lock Check 需要约 ±${n} m 的精度才能判断你在哪个停车架。${r ? TR(r.trim()) : ""}`],
+  [/^Velock needs about ±(\d+) m to tell which stand you’re at\.(.*)$/, (m, n, r) => `Velock 需要约 ±${n} m 的精度才能判断你在哪个停车架。${r ? TR(r.trim()) : ""}`],
   [/^([A-Z][a-z]{2,3})–([A-Z][a-z]{2,3}) (\d+)$/, (m, a, b, n) => `${ZH_MON[a]}–${ZH_MON[b]} 月 ${n}`],
   [/^Stand on (.+)$/, (m, r) => `${r} 的停车架`],
   [/^(.+) \(no mapped stand\)$/, (m, r) => `${r}（未收录的停车架）`],
@@ -1457,7 +1457,7 @@ const ZH_RX = [
   [/^(.+) is a quiet place$/, (m, n) => `${TR(n)} 是免提醒地点`],
   [/^Bike at a stand locked with (.+)$/, (m, k) => `停在停车架旁、用${TR(k)}锁好的自行车`],
   [/^parked (\d\d:\d\d)$/, (m, t) => `${t} 停车`],
-  [/^Lock Check ([\d.]+)\. Letian Shi and team, University of Birmingham HCI Design Challenge 2026\. Map tiles © Esri; map data © OpenStreetMap contributors\. Theft data: data\.police\.uk\.$/, (m, v) => `Lock Check ${v}。Letian Shi 与团队，伯明翰大学 HCI Design Challenge 2026。地图图块 © Esri；地图数据 © OpenStreetMap 贡献者。失窃数据：data.police.uk。`],
+  [/^Velock ([\d.]+)\. Letian Shi and team, University of Birmingham HCI Design Challenge 2026\. Map tiles © Esri; map data © OpenStreetMap contributors\. Theft data: data\.police\.uk\.$/, (m, v) => `Velock ${v}。Letian Shi 与团队，伯明翰大学 HCI Design Challenge 2026。地图图块 © Esri；地图数据 © OpenStreetMap 贡献者。失窃数据：data.police.uk。`],
   [/^At the point you pressed on the map: (.+)\.$/, (m, c) => `你在地图上长按的位置：${c}。`],
   [/^Today (\d\d:\d\d)$/, (m, t) => `今天 ${t}`],
 ];
@@ -1612,7 +1612,7 @@ const Sense = {
   sd(){ const a = this.acc; if (a.length < 5) return 0; const m = a.reduce((s, x) => s + x.m, 0)/a.length; return Math.sqrt(a.reduce((s, x) => s + (x.m-m)**2, 0)/a.length); },
   async start(){
     if (this.on) return true;
-    if (!("geolocation" in navigator)){ toast("This browser has no location. Lock Check can’t sense rides here."); return false; }
+    if (!("geolocation" in navigator)){ toast("This browser has no location. Velock can’t sense rides here."); return false; }
     window.addEventListener("devicemotion", this.onMotion);
     this.on = true; this.last = null; this.ema = null; this.hist = [];
     this.watch = navigator.geolocation.watchPosition(p => this.onFix(p), err => {
@@ -1912,8 +1912,8 @@ const STATE_PILL = {idle:["idle", "Ready"], riding:["riding", "Riding"], stand:[
 const PHASES = ["Ride", "Stop", "Lock", "Walk off"];
 const PHASE_IX = {idle:-1, riding:0, stand:1, leaving:2, parked:4};
 const HINT = {
-  idle: () => Engine.cyc > 0 ? `Cycling for ${Math.round(Engine.cyc)} s. The ride counts from ${G.RIDE_MIN} s.` : `Lock Check starts listening after ${G.RIDE_MIN} s of cycling.`,
-  riding: () => `If this ride ends within ${G.STAND_R} m of a stand, Lock Check watches what you do next.`,
+  idle: () => Engine.cyc > 0 ? `Cycling for ${Math.round(Engine.cyc)} s. The ride counts from ${G.RIDE_MIN} s.` : `Velock starts listening after ${G.RIDE_MIN} s of cycling.`,
+  riding: () => `If this ride ends within ${G.STAND_R} m of a stand, Velock watches what you do next.`,
   stand: () => `Stopped. Stay with the bike ${G.DWELL} s, as you would to lock it. Riding on cancels.`,
   leaving: () => `One reminder when you walk ${G.AWAY_M} m or ${G.AWAY_STEPS} steps from the bike.`,
   parked: () => `No more reminders here until you ride off.`,
@@ -1961,7 +1961,7 @@ const PROVIDERS_LIGHT = [
 let PROVIDERS = PROVIDERS_LIGHT;
 let pendingPt = null, pendingMk = null, loggedInfo = {place:"this spot", t:Date.now()};
 let map = null, base = null, labels = null, prov = -1, meMk = null, accMk = null, bikeMk = null, ringMk = null, standLayer = null, followMe = true, lastStandDraw = 0;
-function applyLang(){ const zh = isZh(); document.documentElement.lang = zh ? "zh-CN" : "en-GB"; document.title = "Lock Check"; }
+function applyLang(){ const zh = isZh(); document.documentElement.lang = zh ? "zh-CN" : "en-GB"; document.title = "Velock"; }
 function applyTheme(){
   const t = S.theme || "system"; if (t === "system") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
   const dark = DARK(); document.querySelector('meta[name="theme-color"]').content = dark ? "#000000" : "#F2F3F5";
@@ -2069,7 +2069,7 @@ const mins = s => s < 60 ? `${Math.round(s)} s` : `${Math.floor(s/60)} min`;
 function rideCardHTML(){
   const on = Sense.on || Sense.sim, f = Sense.fix;
   if (!on) return `<div class="card"><div class="empty"><div><span class="pill off"><i></i>Not sensing</span><h2 style="font-size:22px;margin-top:10px">Start before you ride.</h2>
-      <p class="t2" style="font-size:14px">Tap Start, put the phone on your mount. Lock Check keeps the screen on.</p></div>
+      <p class="t2" style="font-size:14px">Tap Start, put the phone on your mount. Velock keeps the screen on.</p></div>
       <div style="border-radius:14px;overflow:hidden">${bikeSVG(S.kit, true)}</div></div></div>`;
   const st = Engine.st, [cls, word] = STATE_PILL[st], ix = PHASE_IX[st];
   const n = f && !gpsPoor() ? nearestStand(f, 5000) : null;
@@ -2177,16 +2177,16 @@ function phase(){
   if (S.parked){ const f = Sense.fix; return f && !gpsPoor() && !S.parked.sim && dist(f, S.parked) >= 25 ? "away" : "parked"; }
   return (Sense.on || Sense.sim) ? "ready" : "off";
 }
-const PHASE_TITLE = {off:"Lock Check", ready:"Ready", riding:"Riding", stopped:"Lock up", parked:"Parked", away:"Your bike"};
+const PHASE_TITLE = {off:"Velock", ready:"Ready", riding:"Riding", stopped:"Lock up", parked:"Parked", away:"Your bike"};
 function readyCardHTML(){
   const f = Sense.fix, n = f && !gpsPoor() ? nearestStand(f, 5000) : null;
-  return `<div class="card tapcard" data-a="go" data-v="ride" role="button" aria-label="How Lock Check decides">
+  return `<div class="card tapcard" data-a="go" data-v="ride" role="button" aria-label="How Velock decides">
     <div class="now"><span class="dotlive"></span><div><b>Listening for a ride</b><small>${Engine.cyc ? `Cycling ${Math.round(Engine.cyc)} s of ${G.RIDE_MIN} s` : `A ride counts after ${G.RIDE_MIN} s of cycling`}</small></div></div>
     <p class="hint" style="margin-top:12px">Silent while you ride. One reminder when you walk away from the bike${f ? ` · GPS ±${Math.round(f.acc)} m` : ""}.</p></div>`;
 }
 function offCardHTML(){
   return `<div class="card"><div class="empty"><div><h2 style="font-size:22px">Start before you ride.</h2>
-      <p class="t2" style="font-size:14px;margin-top:4px">Put the phone on your mount. Lock Check keeps the screen on and stays silent until you walk away from the bike.</p></div>
+      <p class="t2" style="font-size:14px;margin-top:4px">Put the phone on your mount. Velock keeps the screen on and stays silent until you walk away from the bike.</p></div>
       <div style="border-radius:12px;overflow:hidden">${bikeSVG(S.kit, true)}</div></div>
     <button class="btn green" data-a="start">Start ride</button></div>`;
 }
@@ -2217,7 +2217,7 @@ function sheetHTML(){
   return `<div class="shead"><h1>${PHASE_TITLE[ph]}</h1>
       ${Sense.sim ? `<span class="live on"><i></i>Practice</span>` : on ? `<button class="live on" data-a="stop" aria-label="Stop sensing"><i></i>Sensing</button>` : ph === "off" ? "" : `<button class="live off" data-a="start" aria-label="Start sensing"><i></i>Start</button>`}
       <button class="iconbtn" data-a="go" data-v="settings" aria-label="Settings">${I(IC.gear, 18)}</button></div>
-    ${gpsPoor() && !calm ? `<div class="banner">${I(IC.target, 18)}<div><b>Location is rough: ±${Math.round(f.acc)} m.</b> Lock Check needs about ±${GOOD_ACC} m to tell which stand you’re at. Normal on a laptop; on a phone, step outside.</div></div>` : ""}
+    ${gpsPoor() && !calm ? `<div class="banner">${I(IC.target, 18)}<div><b>Location is rough: ±${Math.round(f.acc)} m.</b> Velock needs about ±${GOOD_ACC} m to tell which stand you’re at. Normal on a laptop; on a phone, step outside.</div></div>` : ""}
     ${!navigator.onLine ? `<div class="banner" style="background:var(--s3);color:var(--t2)">${I(IC.x, 18)}<div>Offline. Stands and theft data from your last visit still work.</div></div>` : ""}
     <div id="rideHost">${now}</div>
     ${calm ? "" : `${ph === "away" || ph === "parked" ? "" : nearbyHTML()}
@@ -2257,7 +2257,7 @@ V.ride = () => {
         : `<div class="ev"><span class="tm num">${hhmm(Date.now())}</span><span class="dt grey"></span><div><b>Waiting for a ride</b><small>${Sense.on || Sense.sim ? `Starts after ${G.RIDE_MIN} s of cycling` : "Sensing is off"}</small></div></div>`}
         ${Engine.st !== "parked" ? `<div class="ev"><span class="tm t3">next</span><span class="dt grey" style="background:var(--s4)"></span><div><b class="t2">${{idle:"Ride starts", riding:"Ride ends at a stand", stand:`Stay ${G.DWELL} s with the bike`, leaving:`Walk ${G.AWAY_M} m away → one reminder`}[Engine.st]}</b></div></div>` : ""}
       </div></div>
-    <div class="card"><span class="lbl">How Lock Check decides</span>
+    <div class="card"><span class="lbl">How Velock decides</span>
       <p style="font-size:15px;margin-top:8px">Cycling ≥${G.RIDE_MIN} s → ride ends within ${G.STAND_R} m of a stand → you stay ≥${G.DWELL} s → you walk ${G.AWAY_M} m or ${G.AWAY_STEPS} steps away → a 5 s check that you didn’t ride off → one reminder.</p></div>
     <div class="group" style="margin-top:12px"><button class="item" data-a="go" data-v="details"><div class="tx"><b>Full sensing log</b></div><span class="chev">›</span></button></div>`;
 };
@@ -2277,7 +2277,7 @@ V.onboard = () => {
   const steps = [
     () => `${dots}<h1 style="font-size:40px">One reminder, when you walk away from your bike.</h1>
       <div class="diagram">${bikeSVG(S.kit)}</div>
-      <p class="t2" style="margin-top:14px">When a ride ends at a cycle stand and you walk off, Lock Check shows how to lock with the locks you carry. It never sees your lock and never speaks while you ride.</p>
+      <p class="t2" style="margin-top:14px">When a ride ends at a cycle stand and you walk off, Velock shows how to lock with the locks you carry. It never sees your lock and never speaks while you ride.</p>
       <div class="group" style="margin-top:14px">
         <div class="item"><span class="ic" style="color:var(--blue)">${I(IC.pin, 22)}</span><div class="tx"><b>Location while open</b><small>Tells a ride from a walk, finds the stand.</small></div></div>
         <div class="item"><span style="color:var(--green)">${I(IC.ride, 22)}</span><div class="tx"><b>Motion sensor</b><small>Counts steps as you walk away. Optional.</small></div></div>
@@ -2296,7 +2296,7 @@ V.onboard = () => {
         <button class="item" data-a="permAll"><div class="tx"><b>Location and motion</b><small>Needed to sense rides</small></div><span class="val" style="color:var(--blue)">${Sense.on ? "On" : "Allow"}</span></button>
         <button class="item" data-a="permNotif"><div class="tx"><b>Notifications</b><small>Shows the reminder on the lock screen</small></div><span class="val" style="color:var(--blue)">${"Notification" in window && Notification.permission === "granted" ? "On" : "Allow"}</span></button>
       </div>
-      <p class="foot">Browsers pause location when the screen is off. Ride with Lock Check open on your mount; it keeps the screen on.</p>
+      <p class="foot">Browsers pause location when the screen is off. Ride with Velock open on your mount; it keeps the screen on.</p>
       <button class="btn white" data-a="obDone">Done</button>`
   ];
   return `<div class="page">${steps[ob]()}</div>`;
@@ -2319,12 +2319,12 @@ V.guide = () => {
 V.logged = () => `<div class="page"><div style="height:30px"></div>
   <div class="tick" style="width:64px;height:64px;border-radius:50%;background:var(--green-bg);color:var(--green);display:grid;place-items:center">${I(IC.done, 32)}</div>
   <h1 style="margin-top:18px">Noted. Your check, not ours.</h1>
-  <p class="t2">Lock Check can’t see your lock. This records that you said it’s done, at ${esc(loggedInfo.place)}, ${hhmm(loggedInfo.t)}.</p>
+  <p class="t2">Velock can’t see your lock. This records that you said it’s done, at ${esc(loggedInfo.place)}, ${hhmm(loggedInfo.t)}.</p>
   <div class="group" style="margin-top:18px">
     <button class="item" data-a="go" data-v="kitpick"><div class="tx"><b>Your kit</b></div><span class="val">${esc(KITS[S.kit])}</span><span class="chev">›</span></button>
     <button class="item" data-a="go" data-v="settings"><div class="tx"><b>Remind me here</b></div><span class="val">${S.freq === "every" ? "Every stop" : S.freq === "weekly" ? "Weekly" : "Off"}</span><span class="chev">›</span></button>
   </div>
-  <div class="card" style="display:flex;gap:12px;align-items:flex-start"><span class="ico" style="background:var(--blue-bg);color:var(--blue)">${I(IC.pin, 17)}</span><div><b style="font-size:15px">What happens next</b><p class="t2" style="font-size:14px;margin:2px 0 0">Lock Check stays quiet here. When you come back, your bike is on the map and the card shows how far away it is. Riding off ends the stop.</p></div></div>
+  <div class="card" style="display:flex;gap:12px;align-items:flex-start"><span class="ico" style="background:var(--blue-bg);color:var(--blue)">${I(IC.pin, 17)}</span><div><b style="font-size:15px">What happens next</b><p class="t2" style="font-size:14px;margin:2px 0 0">Velock stays quiet here. When you come back, your bike is on the map and the card shows how far away it is. Riding off ends the stop.</p></div></div>
   </div>`;
 V.notparked = () => `<div class="page"><div style="height:30px"></div>
   <h1>Got it. Not parked.</h1><p class="t2">This won’t count as a stop. If it keeps happening here, mute reminders near here.</p>
@@ -2332,7 +2332,7 @@ V.notparked = () => `<div class="page"><div style="height:30px"></div>
 V.nostand = () => `<div class="page">${pageHead("Nothing solid to lock to?", "The published advice is a proper cycle stand or another immovable object.")}
   <p class="sec lbl">Closest stands</p>${standsGroup(3)}
   <button class="btn white" data-a="manual">Lock it here anyway</button>
-  <div class="card" style="border-left:3px solid var(--amber)"><b>What Lock Check will not do</b><p class="t2" style="font-size:15px">Call this spot safe or unsafe. It has no information about this railing, this street or tonight.</p></div></div>`;
+  <div class="card" style="border-left:3px solid var(--amber)"><b>What Velock will not do</b><p class="t2" style="font-size:15px">Call this spot safe or unsafe. It has no information about this railing, this street or tonight.</p></div></div>`;
 function standsGroup(n){
   const f = Sense.fix || S.parked;
   if (!f) return `<div class="group"><div class="item"><div class="tx"><small>Start sensing to see stands near you.</small></div></div></div>`;
@@ -2347,7 +2347,7 @@ V.stands = () => `<div class="page">${pageHead("Stands", `A ride that ends withi
   <div class="stats"><div class="stat"><span class="lbl">Known nearby</span><b class="num">${Sense.fix ? allStands().filter(s => dist(Sense.fix, s) < 600).length : allStands().length}</b></div><div class="stat"><span class="lbl">Added by you</span><b class="num">${S.stands.filter(s => s.src === "mine").length}</b></div></div>
   <button class="btn white" data-a="addStand">${I(IC.plus, 20)} Add a stand where I am</button>
   <button class="btn" data-a="refreshOsm">Refresh from OpenStreetMap</button>
-  <p class="foot" style="margin:12px 6px 0">${osmStatus.state === "loading" ? "Looking up stands on OpenStreetMap…" : osmStatus.state === "error" ? `Couldn’t reach OpenStreetMap (${esc(osmStatus.msg)}). Lock Check tries again in 30 s, or tap Refresh.` : osmStatus.state === "ok" ? `Updated from OpenStreetMap at ${hhmm(osmStatus.t)}.` : ""}</p>
+  <p class="foot" style="margin:12px 6px 0">${osmStatus.state === "loading" ? "Looking up stands on OpenStreetMap…" : osmStatus.state === "error" ? `Couldn’t reach OpenStreetMap (${esc(osmStatus.msg)}). Velock tries again in 30 s, or tap Refresh.` : osmStatus.state === "ok" ? `Updated from OpenStreetMap at ${hhmm(osmStatus.t)}.` : ""}</p>
   <p class="sec lbl">Nearest</p>${standsGroup(12)}
   ${S.stands.filter(s => s.src === "mine").length ? `<p class="sec lbl">Added by you</p><div class="group">${S.stands.filter(s => s.src === "mine").map(s => `<div class="item"><div class="tx"><b>${esc(s.name)}</b><small class="num">${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}</small></div><button class="btn red" style="width:auto;min-height:34px;margin:0;font-size:14px;padding:4px 12px" data-a="delStand" data-v="${s.id}">Remove</button></div>`).join("")}</div>` : ""}
   <p class="foot">Stand data © OpenStreetMap contributors.</p></div>`;
@@ -2379,7 +2379,7 @@ V.logbook = () => {
   for (let w = 7; w >= 0; w--){ const a = now - (w + 1)*7*864e5, b = now - w*7*864e5; weeks.push(L.filter(l => l.type === "Marked locked by you" && l.t > a && l.t <= b).length); }
   const mx = Math.max(1, ...weeks);
   const days = {}; for (const l of L.slice().sort((a, b) => b.t - a.t)){ const k = new Date(l.t).toDateString(); (days[k] = days[k] || []).push(l); }
-  if (!L.length) return `<div class="page">${pageHead("Logbook")}<div class="card">${emptyHTML("Your record starts with your first stop", "Each time a ride ends at a stand, Lock Check notes the time, the place and whether you checked. Your check rate and a 12-week calendar build up here.")}</div>
+  if (!L.length) return `<div class="page">${pageHead("Logbook")}<div class="card">${emptyHTML("Your record starts with your first stop", "Each time a ride ends at a stand, Velock notes the time, the place and whether you checked. Your check rate and a 12-week calendar build up here.")}</div>
     <button class="btn card-btn" data-a="sim" data-v="park">Try a practice ride</button></div>`;
   return `<div class="page">${pageHead("Logbook")}
     <div class="hero-card">
@@ -2468,7 +2468,7 @@ V.settings = () => {
     <button class="item" data-a="exportLog"><div class="tx"><b style="color:var(--blue)">Export my records</b></div></button>
     <button class="item" data-a="wipe"><div class="tx"><b style="color:var(--red)">Delete everything</b></div></button>
   </div>
-  <p class="foot" style="margin-top:20px">Lock Check ${VERSION}. Letian Shi and team, University of Birmingham HCI Design Challenge 2026. Map tiles © Esri; map data © OpenStreetMap contributors. Theft data: data.police.uk.</p></div>`;
+  <p class="foot" style="margin-top:20px">Velock ${VERSION}. Letian Shi and team, University of Birmingham HCI Design Challenge 2026. Map tiles © Esri; map data © OpenStreetMap contributors. Theft data: data.police.uk.</p></div>`;
 };
 V.kitpick = () => `<div class="page">${pageHead("My locks")}
   <div class="group">${Object.entries(KITS).map(([k, v]) => `<button class="item check" data-a="pickKit" data-v="${k}"><div class="tx"><b>${v}</b></div><span class="val">${S.kit === k ? "✓" : ""}</span></button>`).join("")}</div>
@@ -2502,8 +2502,8 @@ V.trial = () => {
 
 /* ================= overlays ================= */
 function showPrompt(){
-  $("#overlay").innerHTML = TRH(`<div class="prompt" role="alertdialog" aria-modal="true" aria-label="Lock Check reminder"><div class="note">
-    <div class="h"><span class="appic">${I(IC.lock, 14).replace('stroke="currentColor"', 'stroke="#F0420F"')}</span><b style="color:var(--t1)">Lock Check</b><span style="margin-left:auto">now</span></div>
+  $("#overlay").innerHTML = TRH(`<div class="prompt" role="alertdialog" aria-modal="true" aria-label="Velock reminder"><div class="note">
+    <div class="h"><span class="appic">${I(IC.lock, 14).replace('stroke="currentColor"', 'stroke="#F0420F"')}</span><b style="color:var(--t1)">Velock</b><span style="margin-left:auto">now</span></div>
     <h2>Before you leave your bike</h2>
     <p>Lock the frame to a fixed stand, then as much of the bike as your locks allow.</p>
     <div class="group" style="margin-top:12px;background:var(--s3)"><div class="item"><span style="color:var(--sig)">${I(IC.lock, 20)}</span><div class="tx"><b>${esc(KITS[S.kit])}</b><small>${esc(placeNow())}</small></div></div></div>
@@ -2570,10 +2570,10 @@ function renderModal(){
     cur.querySelector(".mbar").outerHTML = TRH(bar);
     const mb = $("#mbody"); mb.innerHTML = TRH(body); mb.scrollTop = 0; mb.classList.remove("push", "pop"); void mb.offsetWidth; mb.classList.add(dir);
     const d = cur.querySelector(".dock"); if (d) d.remove(); const nd = dockHTML(); if (nd) cur.querySelector(".in").insertAdjacentHTML("beforeend", TRH(nd));
-    cur.querySelector(".in").setAttribute("aria-label", TR(TITLES[view] || "Lock Check"));
+    cur.querySelector(".in").setAttribute("aria-label", TR(TITLES[view] || "Velock"));
   } else {
     if (cur) cur.remove();
-    m.insertAdjacentHTML("beforeend", TRH(`<div class="modal ${full ? "full" : ""}" ${full ? "" : 'data-a="closeAll"'}><div class="in" tabindex="-1" aria-modal="true" data-stop role="dialog" aria-label="${esc(TITLES[view] || "Lock Check")}">${full ? "" : '<div class="mgrab"></div>'}${bar}<div class="mbody" id="mbody">${body}</div>${dockHTML()}</div></div>`));
+    m.insertAdjacentHTML("beforeend", TRH(`<div class="modal ${full ? "full" : ""}" ${full ? "" : 'data-a="closeAll"'}><div class="in" tabindex="-1" aria-modal="true" data-stop role="dialog" aria-label="${esc(TITLES[view] || "Velock")}">${full ? "" : '<div class="mgrab"></div>'}${bar}<div class="mbody" id="mbody">${body}</div>${dockHTML()}</div></div>`));
   }
   if (shownModal !== view){ const inn = m.querySelector(".modal:not(.closing) .in"); if (inn){ inn.classList.remove("scrolled"); setTimeout(() => inn.focus({preventScroll:true}), 60); } }
   shownModal = view; shownDepth = stack.length;
@@ -2622,7 +2622,7 @@ const A = {
   pickHabit: v => { S.habit = v; save(); render(); },
   permAll: async () => { await Sense.askMotion(); await Sense.start(); render(); },
   permMotion: async () => { const ok = await Sense.askMotion(); toast(ok ? "Motion allowed. It starts with sensing." : "Motion isn’t available in this browser."); render(); },
-  permNotif: async () => { try { if (!("Notification" in window)) return toast("On iPhone, add Lock Check to your Home Screen first, then allow notifications."); const r = await Notification.requestPermission(); toast(r === "granted" ? "Notifications on." : "Notifications not allowed."); } catch(e){} render(); },
+  permNotif: async () => { try { if (!("Notification" in window)) return toast("On iPhone, add Velock to your Home Screen first, then allow notifications."); const r = await Notification.requestPermission(); toast(r === "granted" ? "Notifications on." : "Notifications not allowed."); } catch(e){} render(); },
   obDone: () => { S.setup = true; guideKit = S.kit; save(); closeAll(); setSnap("half"); },
   start: async () => { tap(10); await Sense.askMotion(); Sense.start(); },
   stop: () => { tap(10); Sense.stop(); },
@@ -2643,7 +2643,7 @@ const A = {
   setKit: v => { S.kit = v; S.lockCount = {}; save(); render(); },
   saveSpot: () => { const p = S.parked; if (!p) return; const name = p.road || "My stand"; const st = {id:"mine-" + uid(), name, lat:p.lat, lon:p.lon, src:"mine"}; S.stands.push(st); S.parked.standId = st.id; S.parked.name = name; save(); lastStandDraw = 0; drawMapLayers(true); toast(`Saved “${name}” as a stand.`); render(); },
   lockedEarly: () => { const st = Engine.stand, end = Engine.end; if (!st || !end) return A.locked(); Engine.set("parked", "you marked it locked before walking away"); onParked(st, end, {manual:true}); closeOverlay(); A.locked(); },
-  locked: () => { tap(18); if (S.parked && !S.parked.sim){ S.lockCount = S.lockCount || {}; S.lockCount[S.parked.standId] = (S.lockCount[S.parked.standId] || 0) + 1; } (Engine.ev = Engine.ev || []).push({t:Date.now(), st:"locked", why:"Marked in the app. Lock Check can’t see the lock."}); loggedInfo = {place: placeNow(), t: Date.now()}; if (!(S.parked && S.parked.sim)) addLog("Marked locked by you", placeNow()); if (S.parked && S.parked.sim){ S.parked = null; save(); } stack = []; view = "logged"; render(); },
+  locked: () => { tap(18); if (S.parked && !S.parked.sim){ S.lockCount = S.lockCount || {}; S.lockCount[S.parked.standId] = (S.lockCount[S.parked.standId] || 0) + 1; } (Engine.ev = Engine.ev || []).push({t:Date.now(), st:"locked", why:"Marked in the app. Velock can’t see the lock."}); loggedInfo = {place: placeNow(), t: Date.now()}; if (!(S.parked && S.parked.sim)) addLog("Marked locked by you", placeNow()); if (S.parked && S.parked.sim){ S.parked = null; save(); } stack = []; view = "logged"; render(); },
   directions: () => { if (S.parked) window.open(`https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${S.parked.lat},${S.parked.lon}`, "_blank", "noopener"); },
   areaHere: () => { go("area"); A.loadArea(); },
   takePhoto: () => $("#photoIn").click(),

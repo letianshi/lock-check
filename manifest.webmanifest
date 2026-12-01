@@ -1,6 +1,6 @@
 {
-  "name": "Lock Check",
-  "short_name": "Lock Check",
+  "name": "Velock",
+  "short_name": "Velock",
   "description": "One reminder of how to lock your bike, when you walk away from it at a stand.",
   "start_url": "./",
   "scope": "./",
