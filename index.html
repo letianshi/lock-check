@@ -1211,6 +1211,25 @@ html[data-theme=dark] .card,html[data-theme=dark] .group,html[data-theme=dark] .
 .note{--glass-tint:rgba(255,255,255,.93)!important;--glass-tint-2:rgba(255,255,255,.86)!important}
 @media (prefers-color-scheme: dark){html:not([data-theme=light]) .note{--glass-tint:rgba(44,44,46,.94)!important;--glass-tint-2:rgba(30,30,32,.9)!important}}
 html[data-theme=dark] .note{--glass-tint:rgba(44,44,46,.94)!important;--glass-tint-2:rgba(30,30,32,.9)!important}
+
+/* ===== accessibility pass (1 Dec 2026): WCAG 2.1 AA text contrast 4.5:1, 44 pt hit targets, named switches ===== */
+:root{--t2:#5A5E66;--t3:#686C74;--blue:#0058D6}
+html .live.on{color:#0B7A37!important}
+.seg button{min-height:44px}
+.iconbtn{width:44px;height:44px}
+.live{height:44px;border-radius:22px}
+.sec button{min-height:44px;min-width:44px;padding:0 8px;margin:-12px -8px -12px 0}
+.mbar button{min-height:44px;min-width:44px}
+.sw{height:44px}
+.sw i{inset:6.5px 0}
+@media (prefers-color-scheme: dark){
+  html:not([data-theme=light]){--t2:#AEAEB2;--t3:#8E8E93}
+  html:not([data-theme=light]) .btn.plain,html:not([data-theme=light]) .sec button,html:not([data-theme=light]) .mbar button{color:#5AA9FF}
+  html:not([data-theme=light]) .live.on{color:#30D158!important}
+}
+html[data-theme=dark]{--t2:#AEAEB2;--t3:#8E8E93}
+html[data-theme=dark] .btn.plain,html[data-theme=dark] .sec button,html[data-theme=dark] .mbar button{color:#5AA9FF}
+html[data-theme=dark] .live.on{color:#30D158!important}
 </style>
 </head>
 <body>
@@ -1237,7 +1256,7 @@ html[data-theme=dark] .note{--glass-tint:rgba(44,44,46,.94)!important;--glass-ti
 "use strict";
 (() => {
 /* ================= constants ================= */
-const VERSION = "4.4";
+const VERSION = "4.5";
 const G = {RIDE_MIN:60, RIDE_NEAR:15, MAX_ACC:50, COOLDOWN:10*60000, FAMILIAR:5, END_GAP:5, STAND_R:30, DWELL:20, NEAR_P:10, AWAY_M:8, AWAY_STEPS:10, LEFT_M:40, RIDEOFF:30, QUIET_R:150, WEEK:7*864e5};
 const G_FULL = Object.assign({}, G), G_QUICK = {RIDE_MIN:10, RIDE_NEAR:5, DWELL:10};   // quick test mode: shorter waits for field tests only
 function applyQuick(){ Object.assign(G, G_FULL, (typeof S !== "undefined" && S.quick) ? G_QUICK : {}); }
@@ -2430,7 +2449,7 @@ V.area = () => {
     <p class="foot">${s.status === "done" && s.data.src === "archive" ? "Source: police.uk street-level archive, West Midlands Police, Oct 2025 – Sep 2026, built into the app (downloaded 2 Nov 2026). Counts records within about 1 mile." : "Source: data.police.uk API, street-level crime, bicycle theft."} Contains public sector information licensed under the Open Government Licence v3.0.</p></div>`;
 };
 
-const sw = (key) => `<label class="sw"><input type="checkbox" data-set="${key}" ${S[key] ? "checked" : ""}><i></i></label>`;
+const sw = (key) => `<label class="sw"><input type="checkbox" role="switch" aria-labelledby="swl-${key}" data-set="${key}" ${S[key] ? "checked" : ""}><i></i></label>`;
 V.settings = () => {
   const notif = "Notification" in window ? Notification.permission : "unsupported";
   return `<div class="page">${pageHead("Settings")}
@@ -2447,9 +2466,9 @@ V.settings = () => {
   <div class="group"><button class="item" data-a="go" data-v="kitpick"><div class="tx"><b>${esc(KITS[S.kit])}</b><small>${esc(S.habit)}</small></div><span class="chev">›</span></button></div>
   <p class="sec lbl">Sensing</p>
   <div class="group">
-    <div class="item"><div class="tx"><b>Start when the app opens</b></div>${sw("autostart")}</div>
-    <div class="item"><div class="tx"><b>Remind when I lock my phone at a stand</b><small>After ${G.DWELL} s with the bike, locking the screen counts as walking away</small></div>${sw("lockShortcut")}</div>
-    <div class="item"><div class="tx"><b>Keep screen on while sensing</b><small>Browsers pause location when it’s off</small></div>${sw("wake")}</div>
+    <div class="item"><div class="tx"><b id="swl-autostart">Start when the app opens</b></div>${sw("autostart")}</div>
+    <div class="item"><div class="tx"><b id="swl-lockShortcut">Remind when I lock my phone at a stand</b><small>After ${G.DWELL} s with the bike, locking the screen counts as walking away</small></div>${sw("lockShortcut")}</div>
+    <div class="item"><div class="tx"><b id="swl-wake">Keep screen on while sensing</b><small>Browsers pause location when it’s off</small></div>${sw("wake")}</div>
     <div class="item"><div class="tx"><b>Notifications</b></div><span class="val">${notif === "granted" ? "On" : notif === "denied" ? "Blocked" : notif === "unsupported" ? "Add to Home Screen first" : ""}</span>${notif === "default" ? `<button class="btn plain" style="width:auto;margin:0;min-height:34px" data-a="permNotif">Allow</button>` : ""}</div>
     <div class="item"><div class="tx"><b>Motion sensor</b></div><span class="val">${Sense.motion ? "Working" : "No data yet"}</span>${Sense.motion ? "" : `<button class="btn plain" style="width:auto;margin:0;min-height:34px" data-a="permMotion">Allow</button>`}</div>
     <button class="item" data-a="go" data-v="details"><div class="tx"><b>Sensing details</b><small>What the app decided, and why</small></div><span class="chev">›</span></button>
@@ -2487,7 +2506,7 @@ V.details = () => `<div class="page">${pageHead("Sensing details")}
 V.trial = () => {
   const c = Trial.cur, f = Sense.fix;
   return `<div class="page">${pageHead("Field test", "Do each scenario for real. Positions are stored relative to the start, never as coordinates.")}
-  <div class="group"><div class="item"><div class="tx"><b>Quick test mode</b><small>A ride counts after ${G_QUICK.RIDE_MIN} s, not ${G_FULL.RIDE_MIN} s, and you stay ${G_QUICK.DWELL} s, not ${G_FULL.DWELL} s. While recording you can also skip the ride. Trials are marked “quick” in the CSV and are not rule H results.</small></div>${sw("quick")}</div></div>
+  <div class="group"><div class="item"><div class="tx"><b id="swl-quick">Quick test mode</b><small>A ride counts after ${G_QUICK.RIDE_MIN} s, not ${G_FULL.RIDE_MIN} s, and you stay ${G_QUICK.DWELL} s, not ${G_FULL.DWELL} s. While recording you can also skip the ride. Trials are marked “quick” in the CSV and are not rule H results.</small></div>${sw("quick")}</div></div>
   ${c ? `<div class="card"><div class="cardhead"><span class="pill riding"><i></i>Recording</span><span class="lbl">${esc(c.label)}</span></div>
       <div class="tiles"><div><span class="lbl">GPS fixes</span><b class="num" id="trRows">${c.rows.length}</b></div><div><span class="lbl">Speed</span><b class="num"><span id="lvSpd">${f ? f.speed.toFixed(1) : "–"}</span> <span class="t3" style="font-size:13px">m/s</span></b></div><div><span class="lbl">State</span><b id="trState">${esc(STATE_PILL[Engine.st][1])}</b></div></div>
       ${S.quick && (Engine.st === "idle" || Engine.st === "parked") ? `<button class="btn" data-a="skipRide">Skip the ride: it ended here</button>` : ""}
